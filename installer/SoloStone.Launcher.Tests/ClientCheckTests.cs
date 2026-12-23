@@ -179,7 +179,7 @@ static partial class Program
         var shippedRows=new HashSet<string>(ClientBindings.ReadRows(File.OpenRead(Path.Combine(AppContext.BaseDirectory,"plugin-source","client-bindings.txt"))),StringComparer.Ordinal);
         Check(classicRows.All(line => {
             var fields=line.Split(new[]{'\t'},2);
-            return fields.Length==2 && new[]{"mode","decoration","recipes"}.Contains(fields[0]) && shippedRows.Contains(fields[1]);
+            return fields.Length==2 && new[]{"mode","decoration","recipes","draft"}.Contains(fields[0]) && shippedRows.Contains(fields[1]);
         }),"each optional binding names a shipped target and a recognized Classic feature");
         const string classicPicker="M\tAssembly-CSharp\tDeckPickerTrayDisplay\tOnFormatTypePickerPopupEvent\t(System.String)";
         const string sharedPicker="M\tAssembly-CSharp\tOptions\tGetFormatType\t()";
@@ -187,6 +187,10 @@ static partial class Program
         var absent=new ClientBindings.Client { Type=(assembly,name)=>null, Assembly=name=>false, Iterator=method=>false };
         var blockers=ClientBindings.CheckFeatures(new[]{classicPicker},absent,classicRows,(feature,reason)=>disabled.Add(feature));
         Check(blockers.Count==0 && disabled.SequenceEqual(new[]{"mode"}),"missing Classic picker disables only Classic");
+        const string draftTile="C\tAssembly-CSharp\tDeckTrayCardListContent+CardTileOver\t.ctor\tSystem.Void(System.Object,System.IntPtr)";
+        disabled.Clear();
+        blockers=ClientBindings.CheckFeatures(new[]{draftTile},absent,classicRows,(feature,reason)=>disabled.Add(feature));
+        Check(blockers.Count==0 && disabled.SequenceEqual(new[]{"draft"}),"a missing draft ratings target disables only the ratings");
         blockers=ClientBindings.CheckFeatures(new[]{classicPicker,sharedPicker},absent,classicRows,(feature,reason)=>{});
         Check(blockers.Count==1 && blockers[0].Contains("Options.GetFormatType"),"a missing shared format binding still refuses startup");
         Check(missing.Count==0,"metadata and reflection spell signatures alike: "+string.Join("; ",missing));

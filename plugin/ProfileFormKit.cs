@@ -11,7 +11,7 @@ using UnityEngine;
 // once per picker open (ProfileFormRetry).
 internal static class ProfileFormKit
 {
-    private const string OptionsPrefab = "OptionsMenu.prefab:a6e5621068fd7c8429475b3e1a1aa991";
+    internal const string OptionsPrefab = "OptionsMenu.prefab:a6e5621068fd7c8429475b3e1a1aa991";
     internal static readonly Type TextType = GameTypes.ByName("UberText");
     private static readonly PropertyInfo TextValue = TextType == null ? null : AccessTools.Property(TextType, "Text");
     private static readonly PropertyInfo TextColorValue = TextType == null ? null : AccessTools.Property(TextType, "TextColor");

@@ -131,5 +131,6 @@
   <ItemGroup>
     <EmbeddedResource Include="../data/arena/arena-rules-v1.json" LogicalName="SoloStone.Arena.arena-rules-v1.json" />
     <EmbeddedResource Include="../data/arena/legendary-groups-v1.json" LogicalName="SoloStone.Arena.legendary-groups-v1.json" />
+    <EmbeddedResource Include="../data/arena/draft-values/*.json" LogicalName="SoloStone.DraftValues.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -29,8 +29,12 @@ C	Assembly-CSharp	CollectionManager+TemplateDeck	.ctor	System.Void()
 C	Assembly-CSharp	DbfLocValue	.ctor	System.Void()
 C	Assembly-CSharp	DbfLocValue	.ctor	System.Void(System.Boolean)
 C	Assembly-CSharp	DeckHelper+DelCompleteCallback	.ctor	System.Void(System.Object,System.IntPtr)
+C	Assembly-CSharp	DeckTrayCardListContent+CardTileOut	.ctor	System.Void(System.Object,System.IntPtr)
+C	Assembly-CSharp	DeckTrayCardListContent+CardTileOver	.ctor	System.Void(System.Object,System.IntPtr)
 C	Assembly-CSharp	DialogBase+HideCallback	.ctor	System.Void(System.Object,System.IntPtr)
 C	Assembly-CSharp	DialogManager+DialogProcessCallback	.ctor	System.Void(System.Object,System.IntPtr)
+C	Assembly-CSharp	DropdownControl+itemChosenCallback	.ctor	System.Void(System.Object,System.IntPtr)
+C	Assembly-CSharp	DropdownControl+itemTextCallback	.ctor	System.Void(System.Object,System.IntPtr)
 C	Assembly-CSharp	GameSaveDataManager+OnSaveDataResponseDelegate	.ctor	System.Void(System.Object,System.IntPtr)
 C	Assembly-CSharp	GameSaveDataManager+SubkeySaveRequest	.ctor	System.Void(GameSaveKeyId,GameSaveKeySubkeyId,System.Int64[])
 C	Assembly-CSharp	GoldRewardData	.ctor	System.Void(System.Int64)
@@ -43,6 +47,7 @@ C	Assembly-CSharp	Hearthstone.DataModels.AchievementSectionListDataModel	.ctor	S
 C	Assembly-CSharp	Hearthstone.DataModels.AchievementStatsDataModel	.ctor	System.Void()
 C	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryDataModel	.ctor	System.Void()
 C	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryListDataModel	.ctor	System.Void()
+C	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	.ctor	System.Void()
 C	Assembly-CSharp	Hearthstone.DataModels.GameModeButtonDataModel	.ctor	System.Void()
 C	Assembly-CSharp	Hearthstone.DataModels.JournalMetaDataModel	.ctor	System.Void()
 C	Assembly-CSharp	Hearthstone.DataModels.PackDataModel	.ctor	System.Void()
@@ -119,6 +124,7 @@ C	UnityEngine.CoreModule	UnityEngine.Color	.ctor	System.Void(System.Single,Syste
 C	UnityEngine.CoreModule	UnityEngine.Color32	.ctor	System.Void(System.Byte,System.Byte,System.Byte,System.Byte)
 C	UnityEngine.CoreModule	UnityEngine.GameObject	.ctor	System.Void(System.String)
 C	UnityEngine.CoreModule	UnityEngine.Material	.ctor	System.Void(UnityEngine.Material)
+C	UnityEngine.CoreModule	UnityEngine.Material	.ctor	System.Void(UnityEngine.Shader)
 C	UnityEngine.CoreModule	UnityEngine.MaterialPropertyBlock	.ctor	System.Void()
 C	UnityEngine.CoreModule	UnityEngine.Mesh	.ctor	System.Void()
 C	UnityEngine.CoreModule	UnityEngine.MonoBehaviour	.ctor	System.Void()
@@ -493,20 +499,29 @@ F	Assembly-CSharp	DialogManager	m_dialogRequests	*
 F	Assembly-CSharp	DialogManager+DialogRequest	m_info	*
 F	Assembly-CSharp	DialogManager+DialogRequest	m_info	System.Object
 F	Assembly-CSharp	DraftDisplay	m_arenaLandingPageManagerWidget	*
+F	Assembly-CSharp	DraftDisplay	m_choices	*
+F	Assembly-CSharp	DraftDisplay	m_chosenHeroPowerPuck	Hearthstone.UI.WidgetInstance
 F	Assembly-CSharp	DraftDisplay	m_confirmButton	*
+F	Assembly-CSharp	DraftDisplay	m_currentLabels	*
 F	Assembly-CSharp	DraftDisplay	m_currentMode	*
 F	Assembly-CSharp	DraftDisplay	m_deckCount	System.Int32
 F	Assembly-CSharp	DraftDisplay	m_draftDeckTrays	System.Collections.Generic.List`1<DraftPhoneDeckTray>
+F	Assembly-CSharp	DraftDisplay	m_heroLabelBones	System.Collections.Generic.List`1<UnityEngine.Transform>
+F	Assembly-CSharp	DraftDisplay	m_heroLabelPrefab	System.String
 F	Assembly-CSharp	DraftDisplay	m_heroPower	*
+F	Assembly-CSharp	DraftDisplay	m_manaCurveWidgets	System.Collections.Generic.List`1<Hearthstone.UI.WidgetInstance>
 F	Assembly-CSharp	DraftDisplay	m_maxDeckCount	System.Int32
 F	Assembly-CSharp	DraftDisplay	m_netCacheReady	*
 F	Assembly-CSharp	DraftDisplay	m_redraftCardSlotWidgets	System.Collections.Generic.List`1<Hearthstone.UI.WidgetInstance>
+F	Assembly-CSharp	DraftDisplay+DraftChoice	m_actor	*
 F	Assembly-CSharp	DraftManager	m_baseUndergroundRedraftDeck	CollectionDeck
 F	Assembly-CSharp	DraftManager	m_currentSlot	*
 F	Assembly-CSharp	DraftManager	m_currentUndergroundSlot	*
 F	Assembly-CSharp	DraftManager	m_inRewards	*
 F	Assembly-CSharp	DraftScene	m_arenaLandingPageWidget	*
 F	Assembly-CSharp	DropdownControl	m_button	UIBButton
+F	Assembly-CSharp	DropdownControl	m_menu	MultiSliceElement
+F	Assembly-CSharp	DropdownControl	m_selectedItem	DropdownMenuItem
 F	Assembly-CSharp	DungeonCrawlBossKillCounter	m_runNotCompleteBossWinsHeader	*
 F	Assembly-CSharp	EditableDeckTray	m_doneButton	UIBButton
 F	Assembly-CSharp	EmoteHandler	m_DefaultEmotes	System.Collections.Generic.List`1<EmoteOption>
@@ -619,6 +634,8 @@ F	Assembly-CSharp	Hearthstone.UI.SpawnableLibrary	m_itemData	*
 F	Assembly-CSharp	Hearthstone.UI.StateActionImplementation	<StateAction>k__BackingField	*
 F	Assembly-CSharp	Hearthstone.UI.VisualController	m_stateCollection	*
 F	Assembly-CSharp	Hearthstone.UI.WeakAssetReference	AssetString	System.String
+F	Assembly-CSharp	HeroLabel	m_classText	*
+F	Assembly-CSharp	HeroLabel	m_nameText	*
 F	Assembly-CSharp	HeroPickerButton	m_heroClassIcon	UnityEngine.GameObject
 F	Assembly-CSharp	HistoryItem	m_mainCardActor	Actor
 F	Assembly-CSharp	HistoryManager	m_currentBigCard	*
@@ -837,6 +854,10 @@ F	Assembly-CSharp	SwitchFormatButton	m_visualsFormatType	VisualsFormatType
 F	Assembly-CSharp	TargetReticleManager	SHOW_DAMAGE_INDICATOR_ON_ENTITY	*
 F	Assembly-CSharp	TavernTicketDisplay	m_widget	Hearthstone.UI.Widget
 F	Assembly-CSharp	TooltipPanel	BOX_SCALE	PlatformDependentValue`1<System.Single>
+F	Assembly-CSharp	TooltipPanel	FORGE_SCALE	PlatformDependentValue`1<System.Single>
+F	Assembly-CSharp	TooltipPanel	m_background	UnityEngine.GameObject
+F	Assembly-CSharp	TooltipPanelManager	m_actor	*
+F	Assembly-CSharp	TooltipPanelManager	m_tooltipPanelPrefab	TooltipPanel
 F	Assembly-CSharp	TooltipZone	m_tooltipDirection	TooltipZone+TooltipLayoutDirection
 F	Assembly-CSharp	TooltipZone	m_tooltipDirectionMobile	TooltipZone+TooltipLayoutDirection
 F	Assembly-CSharp	TooltipZone	targetObject	UnityEngine.GameObject
@@ -1576,6 +1597,9 @@ M	Assembly-CSharp	DeckTrayCardBackContent	GrabCardBack	*
 M	Assembly-CSharp	DeckTrayCardBackContent	RemoveCardBack	*
 M	Assembly-CSharp	DeckTrayCardBackContent	ToggleFavoritesOnly	*
 M	Assembly-CSharp	DeckTrayCardBackContent	UpdateCardBack	*
+M	Assembly-CSharp	DeckTrayCardListContent	GetCardTileVisual	DeckTrayDeckTileVisual(System.String)
+M	Assembly-CSharp	DeckTrayCardListContent	RegisterCardTileOutListener	System.Void(DeckTrayCardListContent+CardTileOut)
+M	Assembly-CSharp	DeckTrayCardListContent	RegisterCardTileOverListener	System.Void(DeckTrayCardListContent+CardTileOver)
 M	Assembly-CSharp	DeckTrayCardListContent	ShowDeckHelper	(CollectionDeckSlot,System.Boolean)
 M	Assembly-CSharp	DeckTrayCardListContent	ShowDeckHelper	*
 M	Assembly-CSharp	DeckTrayCardListContent	UpdateCardList	System.Void()
@@ -1604,6 +1628,8 @@ M	Assembly-CSharp	DeckTrayDeckListContent	RefreshTraySectionPositions	*
 M	Assembly-CSharp	DeckTrayDeckListContent	ShouldDeckBoxesBeLocked	*
 M	Assembly-CSharp	DeckTrayDeckListContent	UpdateAllTrays	(System.Boolean,System.Boolean)
 M	Assembly-CSharp	DeckTrayDeckListContent	UpdateAllTrays	*
+M	Assembly-CSharp	DeckTrayDeckTileVisual	GetCardID	System.String()
+M	Assembly-CSharp	DeckTrayDeckTileVisual	SetHighlight	System.Void(System.Boolean)
 M	Assembly-CSharp	DeckTrayHeroSkinContent	AnimateInHeroSkin	*
 M	Assembly-CSharp	DeckTrayHeroSkinContent	GrabHeroSkin	*
 M	Assembly-CSharp	DeckTrayHeroSkinContent	RemoveHeroSkin	*
@@ -1683,6 +1709,7 @@ M	Assembly-CSharp	DraftManager	GetWins	System.Int32()
 M	Assembly-CSharp	DraftManager	HasAlreadySeenPhaseMessage	*
 M	Assembly-CSharp	DraftManager	IsRedraftOnLossEnabled	()
 M	Assembly-CSharp	DraftManager	IsRedraftOnLossEnabled	*
+M	Assembly-CSharp	DraftManager	MakeChoice	*
 M	Assembly-CSharp	DraftManager	OnAckRewards	*
 M	Assembly-CSharp	DraftManager	OnArenaSessionResponsePacket	(PegasusUtil.ArenaSessionResponse,System.Boolean)
 M	Assembly-CSharp	DraftManager	OnArenaSessionResponsePacket	System.Void(PegasusUtil.ArenaSessionResponse)
@@ -1696,6 +1723,11 @@ M	Assembly-CSharp	DraftManager	SetUndergroundState	*
 M	Assembly-CSharp	DraftManager	SetUndergroundState	System.Void(System.Boolean)
 M	Assembly-CSharp	DraftScene	NotifySceneLoadedWhenReady	*
 M	Assembly-CSharp	DraftScene	OnUIScreenLoaded	*
+M	Assembly-CSharp	DropdownControl	addItem	System.Void(System.Object)
+M	Assembly-CSharp	DropdownControl	isMenuShown	System.Boolean()
+M	Assembly-CSharp	DropdownControl	setItemChosenCallback	System.Void(DropdownControl+itemChosenCallback)
+M	Assembly-CSharp	DropdownControl	setItemTextCallback	System.Void(DropdownControl+itemTextCallback)
+M	Assembly-CSharp	DropdownControl	setSelection	System.Void(System.Object)
 M	Assembly-CSharp	DungeonCrawlBossKillCounter	SetBossWins	(System.Int64)
 M	Assembly-CSharp	DungeonCrawlBossKillCounter	SetRunWins	(System.Int64)
 M	Assembly-CSharp	DungeonCrawlBossKillCounter	UpdateLayout	()
@@ -1922,6 +1954,7 @@ M	Assembly-CSharp	GameUtils	GetCardTagValue	System.Int32(System.String,GAME_TAG)
 M	Assembly-CSharp	GameUtils	GetFakePackCount	*
 M	Assembly-CSharp	GameUtils	GetHeroPowerCardIdFromHero	System.String(System.String)
 M	Assembly-CSharp	GameUtils	GetStandardSets	TAG_CARD_SET[]()
+M	Assembly-CSharp	GameUtils	GetTagClassFromCardId	TAG_CLASS(System.String)
 M	Assembly-CSharp	GameUtils	HasUnlockedClass	System.Boolean(TAG_CLASS)
 M	Assembly-CSharp	GameUtils	Instantiate	UnityEngine.Object(UnityEngine.GameObject,UnityEngine.GameObject,System.Boolean)
 M	Assembly-CSharp	GameUtils	InstantiateGameObject	UnityEngine.Object(System.String,UnityEngine.GameObject,System.Boolean)
@@ -2030,6 +2063,9 @@ M	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryDataModel	set_Sec
 M	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryDataModel	set_Stats	System.Void(Hearthstone.DataModels.AchievementStatsDataModel)
 M	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryListDataModel	get_Subcategories	Hearthstone.UI.DataModelList`1<Hearthstone.DataModels.AchievementSubcategoryDataModel>()
 M	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryListDataModel	set_Subcategories	System.Void(Hearthstone.UI.DataModelList`1<Hearthstone.DataModels.AchievementSubcategoryDataModel>)
+M	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	get_Text	System.String()
+M	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	set_Color	System.Void(UnityEngine.Color)
+M	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	set_Text	System.Void(System.String)
 M	Assembly-CSharp	Hearthstone.DataModels.ArenaLandingPageDataModel	set_isUndergroundUnlocked	System.Void(System.Boolean)
 M	Assembly-CSharp	Hearthstone.DataModels.ArenaLandingPageDataModel	set_rating	System.Void(System.String)
 M	Assembly-CSharp	Hearthstone.DataModels.ArenaLandingPageDataModel	set_undergroundRating	System.Void(System.String)
@@ -2229,6 +2265,7 @@ M	Assembly-CSharp	Hearthstone.UI.Widget	get_InitState	Hearthstone.UI.Widget+Init
 M	Assembly-CSharp	Hearthstone.UI.Widget	get_IsActive	System.Boolean()
 M	Assembly-CSharp	Hearthstone.UI.Widget	get_IsChangingStates	System.Boolean()
 M	Assembly-CSharp	Hearthstone.UI.Widget	get_IsInitialized	System.Boolean()
+M	Assembly-CSharp	Hearthstone.UI.Widget	get_IsReady	System.Boolean()
 M	Assembly-CSharp	Hearthstone.UI.WidgetBehavior	get_IsChangingStates	System.Boolean()
 M	Assembly-CSharp	Hearthstone.UI.WidgetBehavior	get_Owner	Hearthstone.UI.WidgetTemplate()
 M	Assembly-CSharp	Hearthstone.UI.WidgetBehaviorState	get_Actions	System.Collections.Generic.IEnumerable`1<Hearthstone.UI.StateAction>()
@@ -2281,6 +2318,8 @@ M	Assembly-CSharp	HearthstoneTelemetry.TelemetryClient	SendShopStatus	*
 M	Assembly-CSharp	HearthstoneTelemetry.TelemetryClient	SendShopVisit	*
 M	Assembly-CSharp	HeraldCardTextBuilder	GetHeraldColossalName	(Entity)
 M	Assembly-CSharp	HeraldCardTextBuilder	GetHeraldColossalName	*
+M	Assembly-CSharp	HeroLabel	SetNameColor	System.Void(UnityEngine.Color)
+M	Assembly-CSharp	HeroLabel	UpdateText	System.Void(System.String,System.String)
 M	Assembly-CSharp	HeroPickerButton	SetClassIcon	*
 M	Assembly-CSharp	HeroSkinInfoManager	Get	HeroSkinInfoManager()
 M	Assembly-CSharp	HeroSkinUtils	GetCollectionManagerHeroSkinPurchaseProductData	(System.String)
@@ -3179,7 +3218,14 @@ M	Assembly-CSharp	TextUtils	GetDefaultTextVariant	System.String(System.String)
 M	Assembly-CSharp	TextUtils	TransformCardText	System.String(System.String,TextUtils+TransformCardTextParams)
 M	Assembly-CSharp	ThinkEmoteManager	Update	()
 M	Assembly-CSharp	ThinkEmoteManager	Update	*
+M	Assembly-CSharp	TooltipPanel	Initialize	System.Void(System.String,System.String)
+M	Assembly-CSharp	TooltipPanel	Reset	System.Void()
+M	Assembly-CSharp	TooltipPanel	SetScale	System.Void(System.Single)
+M	Assembly-CSharp	TooltipPanelManager	Get	TooltipPanelManager()
+M	Assembly-CSharp	TooltipPanelManager	HideKeywordHelp	*
+M	Assembly-CSharp	TooltipPanelManager	SetUpPanels	*
 M	Assembly-CSharp	TooltipPanelManager	SetupKeywordPanelIfNecessary	*
+M	Assembly-CSharp	TooltipPanelManager	SetupTooltipPanel	(System.String,System.String)
 M	Assembly-CSharp	TooltipZone	AnchorTooltipTo	System.Void(UnityEngine.GameObject,Anchor,Anchor,System.Int32)
 M	Assembly-CSharp	TooltipZone	GetTooltipObject	UnityEngine.GameObject(System.Int32)
 M	Assembly-CSharp	TooltipZone	HideTooltip	System.Void()
@@ -3299,6 +3345,7 @@ M	UnityEngine.CoreModule	UnityEngine.Bounds	get_extents	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Bounds	get_max	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Bounds	get_min	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Bounds	get_size	UnityEngine.Vector3()
+M	UnityEngine.CoreModule	UnityEngine.Bounds	set_max	System.Void(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Camera	Render	System.Void()
 M	UnityEngine.CoreModule	UnityEngine.Camera	ScreenToWorldPoint	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Camera	ViewportToWorldPoint	UnityEngine.Vector3(UnityEngine.Vector3)
@@ -3334,6 +3381,7 @@ M	UnityEngine.CoreModule	UnityEngine.Component	GetComponent	!!0()
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponent	UnityEngine.Component(System.Type)
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInChildren	!!0()
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInChildren	!!0(System.Boolean)
+M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInChildren	UnityEngine.Component(System.Type,System.Boolean)
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInParent	!!0()
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInParent	!!0(System.Boolean)
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInParent	UnityEngine.Component(System.Type)
@@ -3350,6 +3398,7 @@ M	UnityEngine.CoreModule	UnityEngine.Debug	LogError	System.Void(System.Object)
 M	UnityEngine.CoreModule	UnityEngine.Debug	LogWarning	System.Void(System.Object)
 M	UnityEngine.CoreModule	UnityEngine.GL	Clear	System.Void(System.Boolean,System.Boolean,UnityEngine.Color)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	AddComponent	!!0()
+M	UnityEngine.CoreModule	UnityEngine.GameObject	CreatePrimitive	UnityEngine.GameObject(UnityEngine.PrimitiveType)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponent	!!0()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponent	UnityEngine.Component(System.Type)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentInChildren	!!0()
@@ -3371,6 +3420,7 @@ M	UnityEngine.CoreModule	UnityEngine.Light	set_cullingMask	System.Void(System.In
 M	UnityEngine.CoreModule	UnityEngine.Material	CopyPropertiesFromMaterial	System.Void(UnityEngine.Material)
 M	UnityEngine.CoreModule	UnityEngine.Material	GetColor	UnityEngine.Color(System.String)
 M	UnityEngine.CoreModule	UnityEngine.Material	HasProperty	System.Boolean(System.String)
+M	UnityEngine.CoreModule	UnityEngine.Material	SetColor	System.Void(System.String,UnityEngine.Color)
 M	UnityEngine.CoreModule	UnityEngine.Material	get_mainTexture	UnityEngine.Texture()
 M	UnityEngine.CoreModule	UnityEngine.Material	get_mainTextureOffset	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Material	get_mainTextureScale	UnityEngine.Vector2()
@@ -3390,6 +3440,7 @@ M	UnityEngine.CoreModule	UnityEngine.Mathf	Clamp	System.Int32(System.Int32,Syste
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Clamp	System.Single(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Clamp01	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	FloorToInt	System.Int32(System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Mathf	Lerp	System.Single(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Max	System.Int32(System.Int32,System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Max	System.Single(System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Max	System.Single(System.Single[])
@@ -3398,6 +3449,7 @@ M	UnityEngine.CoreModule	UnityEngine.Mathf	Min	System.Single(System.Single,Syste
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Min	System.Single(System.Single[])
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Round	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	RoundToInt	System.Int32(System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Mathf	SmoothStep	System.Single(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Sqrt	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Matrix4x4	MultiplyPoint3x4	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Matrix4x4	Scale	UnityEngine.Matrix4x4(UnityEngine.Vector3)
@@ -3475,6 +3527,7 @@ M	UnityEngine.CoreModule	UnityEngine.Renderer	get_enabled	System.Boolean()
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_forceRenderingOff	System.Boolean()
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_isVisible	System.Boolean()
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_material	UnityEngine.Material()
+M	UnityEngine.CoreModule	UnityEngine.Renderer	get_materials	UnityEngine.Material[]()
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_shadowCastingMode	UnityEngine.Rendering.ShadowCastingMode()
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_sharedMaterial	UnityEngine.Material()
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_sharedMaterials	UnityEngine.Material[]()
@@ -3485,8 +3538,10 @@ M	UnityEngine.CoreModule	UnityEngine.Renderer	set_shadowCastingMode	System.Void(
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sharedMaterial	System.Void(UnityEngine.Material)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sharedMaterials	System.Void(UnityEngine.Material[])
 M	UnityEngine.CoreModule	UnityEngine.Resources	FindObjectsOfTypeAll	!!0[]()
+M	UnityEngine.CoreModule	UnityEngine.Resources	FindObjectsOfTypeAll	UnityEngine.Object[](System.Type)
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_height	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_width	System.Int32()
+M	UnityEngine.CoreModule	UnityEngine.Shader	Find	UnityEngine.Shader(System.String)
 M	UnityEngine.CoreModule	UnityEngine.Sprite	Create	UnityEngine.Sprite(UnityEngine.Texture2D,UnityEngine.Rect,UnityEngine.Vector2,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_bounds	UnityEngine.Bounds()
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_rect	UnityEngine.Rect()
@@ -3542,16 +3597,21 @@ M	UnityEngine.CoreModule	UnityEngine.Transform	get_right	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_root	UnityEngine.Transform()
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_rotation	UnityEngine.Quaternion()
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_up	UnityEngine.Vector3()
+M	UnityEngine.CoreModule	UnityEngine.Transform	set_eulerAngles	System.Void(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	set_localPosition	System.Void(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	set_localRotation	System.Void(UnityEngine.Quaternion)
 M	UnityEngine.CoreModule	UnityEngine.Transform	set_localScale	System.Void(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	set_position	System.Void(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	set_rotation	System.Void(UnityEngine.Quaternion)
+M	UnityEngine.CoreModule	UnityEngine.Vector2	Dot	System.Single(UnityEngine.Vector2,UnityEngine.Vector2)
+M	UnityEngine.CoreModule	UnityEngine.Vector2	get_magnitude	System.Single()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_one	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_right	UnityEngine.Vector2()
+M	UnityEngine.CoreModule	UnityEngine.Vector2	get_sqrMagnitude	System.Single()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_up	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_zero	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Inequality	System.Boolean(UnityEngine.Vector2,UnityEngine.Vector2)
+M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Multiply	UnityEngine.Vector2(UnityEngine.Vector2,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Subtraction	UnityEngine.Vector2(UnityEngine.Vector2,UnityEngine.Vector2)
 M	UnityEngine.CoreModule	UnityEngine.Vector3	Dot	System.Single(UnityEngine.Vector3,UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Vector3	Lerp	UnityEngine.Vector3(UnityEngine.Vector3,UnityEngine.Vector3,System.Single)
@@ -3725,6 +3785,7 @@ M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_EffectCardId	System.Strin
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_EffectIndex	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_ShowInHistory	System.Boolean()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_Source	System.Int32()
+M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_SubOption	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_Target	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_TriggerKeyword	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_Type	PegasusGame.HistoryBlock+Type()
@@ -4088,6 +4149,8 @@ T	Assembly-CSharp	DeckTray
 T	Assembly-CSharp	DeckTray+DeckContentTypes		
 T	Assembly-CSharp	DeckTrayCardBackContent		
 T	Assembly-CSharp	DeckTrayCardListContent		
+T	Assembly-CSharp	DeckTrayCardListContent+CardTileOut		
+T	Assembly-CSharp	DeckTrayCardListContent+CardTileOver		
 T	Assembly-CSharp	DeckTrayContent		
 T	Assembly-CSharp	DeckTrayCosmeticCoinContent		
 T	Assembly-CSharp	DeckTrayDeckListContent		
@@ -4105,10 +4168,14 @@ T	Assembly-CSharp	DialogManager+DialogProcessCallback
 T	Assembly-CSharp	DialogManager+DialogRequest		
 T	Assembly-CSharp	DisenchantButton		
 T	Assembly-CSharp	DraftDisplay		
+T	Assembly-CSharp	DraftManaCurve		
 T	Assembly-CSharp	DraftManager		
 T	Assembly-CSharp	DraftPhoneDeckTray		
 T	Assembly-CSharp	DraftScene		
 T	Assembly-CSharp	DropdownControl		
+T	Assembly-CSharp	DropdownControl+itemChosenCallback		
+T	Assembly-CSharp	DropdownControl+itemTextCallback		
+T	Assembly-CSharp	DropdownMenuItem		
 T	Assembly-CSharp	DungeonCrawlBossKillCounter		
 T	Assembly-CSharp	DungeonCrawlSubDef_VOLines		
 T	Assembly-CSharp	EditableDeckTray		
@@ -4169,6 +4236,7 @@ T	Assembly-CSharp	Hearthstone.DataModels.AchievementSectionListDataModel
 T	Assembly-CSharp	Hearthstone.DataModels.AchievementStatsDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.AchievementSubcategoryListDataModel		
+T	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.ArenaLandingPageDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.ArenaLandingPageModeDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.CardBackDataModel		
@@ -4248,6 +4316,7 @@ T	Assembly-CSharp	Hearthstone.UI.WidgetInstance+LoadingPolicy
 T	Assembly-CSharp	Hearthstone.UI.WidgetTemplate		
 T	Assembly-CSharp	Hearthstone.UI.WidgetTransform		
 T	Assembly-CSharp	HeraldCardTextBuilder		
+T	Assembly-CSharp	HeroLabel		
 T	Assembly-CSharp	HeroPickerButton		
 T	Assembly-CSharp	HeroSkinInfoManager		
 T	Assembly-CSharp	HeroSkinUtils		
@@ -4603,6 +4672,7 @@ T	UnityEngine.CoreModule	UnityEngine.MeshFilter
 T	UnityEngine.CoreModule	UnityEngine.MeshRenderer		
 T	UnityEngine.CoreModule	UnityEngine.MonoBehaviour		
 T	UnityEngine.CoreModule	UnityEngine.Object		
+T	UnityEngine.CoreModule	UnityEngine.PrimitiveType		
 T	UnityEngine.CoreModule	UnityEngine.Quaternion		
 T	UnityEngine.CoreModule	UnityEngine.Rect		
 T	UnityEngine.CoreModule	UnityEngine.RectOffset		

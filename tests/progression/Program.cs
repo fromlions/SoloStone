@@ -81,7 +81,7 @@ if (args.Length == 0 || args.SequenceEqual(new[] { "--arena" }))
 {
     var arenaRoot = Path.Combine(Path.GetTempPath(), "hs-arena-" + Guid.NewGuid());
     Directory.CreateDirectory(arenaRoot);
-    try { UndergroundArenaChecks.Run(arenaRoot); ArenaChecks.Run(arenaRoot); ClassicArenaChecks.RunAll(arenaRoot); NativeArenaBoundary.NativeArena.RunRealServiceTests(arenaRoot); } finally { Directory.Delete(arenaRoot, true); }
+    try { UndergroundArenaChecks.Run(arenaRoot); ArenaChecks.Run(arenaRoot); ClassicArenaChecks.RunAll(arenaRoot); DraftAssistantChecks.Run(); NativeArenaBoundary.NativeArena.RunRealServiceTests(arenaRoot); } finally { Directory.Delete(arenaRoot, true); }
     if (args.Length != 0) return;
     var premiumRoot = Path.Combine(Path.GetTempPath(), "hs-deck-premiums-" + Guid.NewGuid());
     Directory.CreateDirectory(premiumRoot);

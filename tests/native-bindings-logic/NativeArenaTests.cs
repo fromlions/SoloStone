@@ -96,6 +96,14 @@ internal static partial class NativeArena
             Check(clientSlot == stub.View().Slot, "client and service agree on next pick");
             ChoiceRequest(DeckId, clientSlot, 1, 1, false, false, new List<int>());
             ChoiceRequest(DeckId, clientSlot, 1, 1, false, false, new List<int>()); // pending duplicate
+            if (i == 1)
+            {
+                NativeDraftAssistant.Revealing = true;
+                int before = received.Count;
+                Tick(); Tick();
+                Check(received.Count == before && mutationPending, "the next cards wait while the ratings show after a pick");
+                NativeDraftAssistant.Revealing = false;
+            }
             Tick();
             var pick = (Network.DraftChosen)received.Last().Payload;
             if (i == 0)

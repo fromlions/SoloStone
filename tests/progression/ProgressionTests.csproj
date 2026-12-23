@@ -84,6 +84,11 @@
     <Compile Include="../../plugin/arena/DraftRules.cs" />
     <Compile Include="../../plugin/arena/ArenaRun.cs" />
     <Compile Include="../../plugin/arena/ArenaService.cs" />
+    <Compile Include="../../plugin/arena/DraftValues.cs" />
+    <Compile Include="../../plugin/arena/DraftAdviceText.cs" />
+    <Compile Include="../../plugin/LocalUiText.cs" />
+    <EmbeddedResource Include="../../data/ui-strings/*.json" LogicalName="SoloStone.Ui.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../data/arena/draft-values/*.json" LogicalName="SoloStone.DraftValues.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../data/arena/arena-rules-v1.json" LogicalName="SoloStone.Arena.arena-rules-v1.json" />
     <EmbeddedResource Include="../../data/arena/legendary-groups-v1.json" LogicalName="SoloStone.Arena.legendary-groups-v1.json" />
     <Compile Include="../shared/NativeArenaBoundaryMocks.cs" Link="NativeArenaBoundaryMocks.cs" />

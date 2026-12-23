@@ -462,7 +462,7 @@ site NativeNpcPresence.Request | Enumerate | (unknown type) # rows above: the lo
 site NativeNpcPresence.Request | Method | (unknown type) # rows above: the loader Single(...); AssetReference op_Implicit is outside references/game. A miss logs request-failed and the opponent has no emote handler
 
 # NativeOptionsPanels.Open
-site NativeOptionsPanels.Open | Method | (unknown type) # NativeRewardUI.LoadRaw lookups (row under ProfileFormKit.Request); a failure logs OPTIONS_PANEL unavailable and shows Options again
+site NativeOptionsPanels.Open | Method | (unknown type) # NativeRewardUI.LoadRaw lookups (row under NativeDraftRatingsMenu.Load); a failure logs OPTIONS_PANEL unavailable and shows Options again
 
 # NativeProfileMenu.Header
 site NativeProfileMenu.Header | Property | (unknown type) # UberText.Text on ButtonListMenuDef.m_headerText (a compiled row); UberText is outside references/game; save-picker title text only
@@ -710,9 +710,9 @@ row F PackOpeningDirector m_hiddenCards # pack reveal proof reads the revealed a
 row F Game.PackOpening.HiddenCards m_cards # pack reveal proof reads the revealed actors
 site NativeUIProbe.ValidateRevealedActors | Field | (unknown type) # Field(director, conditional name) then Field(hidden, m_cards); rows above. A miss fails the pack acknowledgement closed
 
-# ProfileFormKit.Request
+# NativeDraftRatingsMenu.Load and ProfileFormKit.Request
 row M AssetLoader LoadGameObject # GetMethods().Single(name == LoadGameObject && 5 parameters): reward and rank prefab load; a miss falls back to the saved-rewards popup
-site ProfileFormKit.Request | Method | (unknown type) # NativeRewardUI.LoadRaw lookups (row under NativeRewardUI.BeginAnimation); a failure leaves the picker on the native planks
+site NativeDraftRatingsMenu.Load | Method | (unknown type) # NativeRewardUI.LoadRaw lookups (row above), for both; a failure leaves the draft title without its menu, or the picker on the native planks
 
 # Added after the review: closures and table rows the scanner now follows
 site NativeAchievementStep+<>c__DisplayClass96_0.<SerializedAudioFields>b__1 | Property | (unknown type) # diagnostic: only logs, a missing member degrades to null

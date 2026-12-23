@@ -1,5 +1,5 @@
 # Classic-only bindings in the public plugin. Exact rows keep shared targets in the mandatory startup check.
-# recipes and decoration can fail independently of Classic play. All other rows are mandatory by default.
+# recipes, decoration and draft (the draft ratings) can fail independently of Classic play. All other rows are mandatory by default.
 mode	C	Assembly-CSharp	SetFilterItem+ItemSelectedCallback	.ctor	System.Void(System.Object,System.IntPtr)
 mode	E	Assembly-CSharp	MulliganManager	WaitForHeroesAndStartAnimations	*
 recipes	F	Assembly-CSharp	CollectionManager+TemplateDeck	m_displayTexture	System.String
@@ -97,3 +97,73 @@ mode	T	Assembly-CSharp	SetFilterItem
 mode	T	Assembly-CSharp	SetFilterItem+ItemSelectedCallback		
 mode	T	Assembly-CSharp	SetFilterTray		
 decoration	T	Assembly-CSharp	SwitchFormatButton		
+draft	C	Assembly-CSharp	DeckTrayCardListContent+CardTileOut	.ctor	System.Void(System.Object,System.IntPtr)
+draft	C	Assembly-CSharp	DeckTrayCardListContent+CardTileOver	.ctor	System.Void(System.Object,System.IntPtr)
+draft	C	Assembly-CSharp	DropdownControl+itemChosenCallback	.ctor	System.Void(System.Object,System.IntPtr)
+draft	C	Assembly-CSharp	DropdownControl+itemTextCallback	.ctor	System.Void(System.Object,System.IntPtr)
+draft	C	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	.ctor	System.Void()
+draft	C	UnityEngine.CoreModule	UnityEngine.Material	.ctor	System.Void(UnityEngine.Shader)
+draft	F	Assembly-CSharp	DraftDisplay	m_choices	*
+draft	F	Assembly-CSharp	DraftDisplay	m_chosenHeroPowerPuck	Hearthstone.UI.WidgetInstance
+draft	F	Assembly-CSharp	DraftDisplay	m_currentLabels	*
+draft	F	Assembly-CSharp	DraftDisplay	m_heroLabelBones	System.Collections.Generic.List`1<UnityEngine.Transform>
+draft	F	Assembly-CSharp	DraftDisplay	m_heroLabelPrefab	System.String
+draft	F	Assembly-CSharp	DraftDisplay	m_manaCurveWidgets	System.Collections.Generic.List`1<Hearthstone.UI.WidgetInstance>
+draft	F	Assembly-CSharp	DraftDisplay+DraftChoice	m_actor	*
+draft	F	Assembly-CSharp	DropdownControl	m_menu	MultiSliceElement
+draft	F	Assembly-CSharp	DropdownControl	m_selectedItem	DropdownMenuItem
+draft	F	Assembly-CSharp	HeroLabel	m_classText	*
+draft	F	Assembly-CSharp	HeroLabel	m_nameText	*
+draft	F	Assembly-CSharp	TooltipPanel	FORGE_SCALE	PlatformDependentValue`1<System.Single>
+draft	F	Assembly-CSharp	TooltipPanel	m_background	UnityEngine.GameObject
+draft	F	Assembly-CSharp	TooltipPanelManager	m_actor	*
+draft	F	Assembly-CSharp	TooltipPanelManager	m_tooltipPanelPrefab	TooltipPanel
+draft	M	Assembly-CSharp	DeckTrayCardListContent	GetCardTileVisual	DeckTrayDeckTileVisual(System.String)
+draft	M	Assembly-CSharp	DeckTrayCardListContent	RegisterCardTileOutListener	System.Void(DeckTrayCardListContent+CardTileOut)
+draft	M	Assembly-CSharp	DeckTrayCardListContent	RegisterCardTileOverListener	System.Void(DeckTrayCardListContent+CardTileOver)
+draft	M	Assembly-CSharp	DeckTrayDeckTileVisual	GetCardID	System.String()
+draft	M	Assembly-CSharp	DeckTrayDeckTileVisual	SetHighlight	System.Void(System.Boolean)
+draft	M	Assembly-CSharp	DraftManager	MakeChoice	*
+draft	M	Assembly-CSharp	DropdownControl	addItem	System.Void(System.Object)
+draft	M	Assembly-CSharp	DropdownControl	isMenuShown	System.Boolean()
+draft	M	Assembly-CSharp	DropdownControl	setItemChosenCallback	System.Void(DropdownControl+itemChosenCallback)
+draft	M	Assembly-CSharp	DropdownControl	setItemTextCallback	System.Void(DropdownControl+itemTextCallback)
+draft	M	Assembly-CSharp	DropdownControl	setSelection	System.Void(System.Object)
+draft	M	Assembly-CSharp	GameUtils	GetTagClassFromCardId	TAG_CLASS(System.String)
+draft	M	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	get_Text	System.String()
+draft	M	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	set_Color	System.Void(UnityEngine.Color)
+draft	M	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel	set_Text	System.Void(System.String)
+draft	M	Assembly-CSharp	Hearthstone.UI.Widget	get_IsReady	System.Boolean()
+draft	M	Assembly-CSharp	HeroLabel	SetNameColor	System.Void(UnityEngine.Color)
+draft	M	Assembly-CSharp	HeroLabel	UpdateText	System.Void(System.String,System.String)
+draft	M	Assembly-CSharp	TooltipPanel	Initialize	System.Void(System.String,System.String)
+draft	M	Assembly-CSharp	TooltipPanel	Reset	System.Void()
+draft	M	Assembly-CSharp	TooltipPanel	SetScale	System.Void(System.Single)
+draft	M	Assembly-CSharp	TooltipPanelManager	Get	TooltipPanelManager()
+draft	M	Assembly-CSharp	TooltipPanelManager	HideKeywordHelp	*
+draft	M	Assembly-CSharp	TooltipPanelManager	SetUpPanels	*
+draft	M	Assembly-CSharp	TooltipPanelManager	SetupTooltipPanel	(System.String,System.String)
+draft	M	UnityEngine.CoreModule	UnityEngine.Bounds	set_max	System.Void(UnityEngine.Vector3)
+draft	M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInChildren	UnityEngine.Component(System.Type,System.Boolean)
+draft	M	UnityEngine.CoreModule	UnityEngine.GameObject	CreatePrimitive	UnityEngine.GameObject(UnityEngine.PrimitiveType)
+draft	M	UnityEngine.CoreModule	UnityEngine.Material	SetColor	System.Void(System.String,UnityEngine.Color)
+draft	M	UnityEngine.CoreModule	UnityEngine.Mathf	Lerp	System.Single(System.Single,System.Single,System.Single)
+draft	M	UnityEngine.CoreModule	UnityEngine.Mathf	SmoothStep	System.Single(System.Single,System.Single,System.Single)
+draft	M	UnityEngine.CoreModule	UnityEngine.Renderer	get_materials	UnityEngine.Material[]()
+draft	M	UnityEngine.CoreModule	UnityEngine.Resources	FindObjectsOfTypeAll	UnityEngine.Object[](System.Type)
+draft	M	UnityEngine.CoreModule	UnityEngine.Shader	Find	UnityEngine.Shader(System.String)
+draft	M	UnityEngine.CoreModule	UnityEngine.Transform	set_eulerAngles	System.Void(UnityEngine.Vector3)
+draft	M	UnityEngine.CoreModule	UnityEngine.Vector2	Dot	System.Single(UnityEngine.Vector2,UnityEngine.Vector2)
+draft	M	UnityEngine.CoreModule	UnityEngine.Vector2	get_magnitude	System.Single()
+draft	M	UnityEngine.CoreModule	UnityEngine.Vector2	get_sqrMagnitude	System.Single()
+draft	M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Multiply	UnityEngine.Vector2(UnityEngine.Vector2,System.Single)
+draft	M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_SubOption	System.Int32()
+draft	T	Assembly-CSharp	DeckTrayCardListContent+CardTileOut		
+draft	T	Assembly-CSharp	DeckTrayCardListContent+CardTileOver		
+draft	T	Assembly-CSharp	DraftManaCurve		
+draft	T	Assembly-CSharp	DropdownControl+itemChosenCallback		
+draft	T	Assembly-CSharp	DropdownControl+itemTextCallback		
+draft	T	Assembly-CSharp	DropdownMenuItem		
+draft	T	Assembly-CSharp	Hearthstone.DataModels.ArenaClassBannerDataModel		
+draft	T	Assembly-CSharp	HeroLabel		
+draft	T	UnityEngine.CoreModule	UnityEngine.PrimitiveType		

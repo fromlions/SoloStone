@@ -11,7 +11,7 @@ public enum DeckStyle { Tempo, Value, Control, Frost, Combo }
 internal static class ClassicCompatibility
 {
     internal static string UnavailableReason { get; private set; }
-    internal static bool Recipes = true, Decorations = true;
+    internal static bool Recipes = true, Decorations = true, DraftRatings = true;
     internal static bool Enabled => UnavailableReason == null;
     internal static void CheckCatalog(Action configure)
     {

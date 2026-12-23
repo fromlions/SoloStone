@@ -197,6 +197,9 @@ from the next match. Language and UI Mode apply on the next start. The other set
 - **UI Mode: <mode>** switches between **Desktop**, **Tablet**, and **Phone** layouts on the next start.
 - **Restore Starter Decks** appears only while you have a starter deck hidden.
 
+The ratings in a Classic Arena draft have their own menu on the draft screen: see
+[Classic Arena draft ratings](#classic-arena-draft-ratings).
+
 **Tracker Options** turns the match overlays on and off. All overlays start **off by default**; use **Enable All / Disable All** to flip them all at once, or toggle each one individually. One column has Countdown, Deck Tracker, Opponent Tracker,
 Attack Counter, Secret Helper and Card History. The other has the deck tracker's Card Art, Deck Stats and Mulligan
 Guide, then Hand Chips and Counter Chips. A change applies at once.
@@ -207,8 +210,8 @@ The settings are saved in `BepInEx\config\solostone.plugin.cfg` in the copy.
 
 The game starts in English, or in a language your copy has if it has no English files. With Simplified Chinese
 (zhCN), the Change Profile and Report Issue buttons, save picker, save creation, Sandbox, Pace, NPC Difficulty
-and issue report screens use Chinese. This also covers the SoloStone Options and Tracker Options panels and the
-Help popup with the Discord invite. Other menus and the card text described under "Known issues" may remain in English.
+and issue report screens use Chinese. This also covers the SoloStone Options and Tracker Options panels, the
+Help popup with the Discord invite and the Classic Arena draft ratings. Other menus and the card text described under "Known issues" may remain in English.
 
 To switch, open **Options**, then **SoloStone Options**, and press **Language: <name>**. It offers the next language
 your copy has files for; with only one, pressing it explains how to add another. The change applies the next time you
@@ -304,6 +307,27 @@ win or loss, most played first. Pick one to see:
 
 The screen reads the same match history as the tracker, so it shows data even with **Deck Stats** turned off. Press
 Close or Escape to leave.
+
+## Classic Arena draft ratings
+
+In a Classic Arena draft, a flag under each offered card shows how good that card is for the deck you have so far. The
+best of the three has a white edge. Your class, your deck and your mana curve have a rating too. Ratings go up to 99,
+and for cards, classes and curves 50 is average. They come from games between bots, so they are advice, not rules.
+
+Press the title of the draft screen, while you choose your hero or cards, to choose when ratings show:
+
+- **Always**: on every offered card. Point at a card to see what your deck does to its rating and which of your cards
+  it works well with. Those cards light up in your deck list.
+- **On Hover**: the same, but a card's rating shows only while you point at it.
+- **After Pick**: the cards' ratings show for a moment after you choose.
+- **Deck Rating Only**: only the rating of your deck.
+- **After Draft**: nothing while you draft, then only the rating of your finished deck.
+- **Off**: no ratings.
+
+The first three also rate the heroes on offer, your class, your deck and your curve. Point at a rating to see what it
+means, and at a card in your deck list to light up the cards it works well with. The faint lines in the mana curve show
+where an average finished deck ends up. The choice is saved as `DraftRatings` under `[Arena]` in
+`BepInEx\config\solostone.plugin.cfg`.
 
 ## Files and permissions on Windows
 
