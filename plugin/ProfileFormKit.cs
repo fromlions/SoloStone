@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
@@ -198,6 +199,9 @@ internal static class ProfileFormKit
         }
         return drawnOnly ? drawn : drawn ?? GlyphBounds(text) ?? RectBounds(text);
     }
+    // At least one part.
+    internal static Bounds Around(IEnumerable<Renderer> parts) => parts.Select(part => part.bounds)
+        .Aggregate((all, one) => { all.Encapsulate(one); return all; });
     internal static Bounds? RectBounds(Component text) => text == null || TextRect == null ? null : TextRect.Invoke(text, null) as Bounds?;
     internal static Bounds? GlyphBounds(Component text)
     {

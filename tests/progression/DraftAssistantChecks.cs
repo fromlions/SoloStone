@@ -40,6 +40,7 @@ internal static class DraftAssistantChecks
         Check(values.Partners("R", members).OrderBy(id => id).SequenceEqual(new[] { "M", "N" }) && values.Partners("M", new[] { "R" }).SequenceEqual(new[] { "R" }), "synergy counts both ways");
         Check(values.Partners("M", new[] { "N", "M", "X" }).Count == 0, "two members without a rewarder are no synergy");
         Check(values.Partners("Q", new[] { "P", "X" }).SequenceEqual(new[] { "P" }), "a measured pair is synergy");
+        Check(Math.Abs(values.Advise(new[] { "P" }, new[] { "Q" })[0].SynergyEffect - 15 / 29.0 * 3 * 11 / 12) < 1e-9, "a measured pair counts once, in full");
         var unknown = values.Advise(members, new[] { "new-card", "X", "N" });
         Check(unknown[2].Id == "new-card" && !unknown[2].Known && unknown[2].Tier == 0 && unknown[0].Known, "a card without data comes last, unrated");
         double Beats(params string[] deck) => values.Review(deck).Beats.Value;
@@ -79,13 +80,18 @@ internal static class DraftAssistantChecks
         Check(DraftAdviceText.Deck(new DeckReview { Beats = .8, Together = -3, Best = "X", Weakest = "M" }, Name)
             == "This is a great deck. Your cards don't fit together very well. <X> is your best card, <M> your weakest.", "the deck in words");
         Check(DraftAdviceText.Deck(new DeckReview { Beats = .1, Together = 3, Best = "X", Weakest = "X" }, Name)
-            == "Your deck needs work. Your cards work well together.", "a weak deck in words");
+            == "This is a weak deck. Your cards work well together.", "a weak deck in words");
         Check(DraftAdviceText.Deck(new DeckReview { Beats = .5, Best = "X", Weakest = "X" }, Name) == "This is a good deck.", "a good deck in words");
+        Check(DraftAdviceText.Deck(new DeckReview { Beats = .496, Best = "X", Weakest = "X" }, Name) == "This is a good deck."
+            && DraftAdviceText.Curve(new DeckReview(), 49.6, false) == "This is a good curve.",
+            "the words judge the number that shows");
         string Reasons(double gain, params CostReason[] costs) => DraftAdviceText.Body(new CardAdvice { Known = true, BaseBeats = .5, Beats = .5 + gain,
             Costs = costs }, None, Name).Split('\n').Last();
         string Costs(double gain, int count, int group, int own) => Reasons(gain, new CostReason { Group = group, Own = own, Points = gain, Count = count, Expected = 3 });
         Check(Reasons(-.1, new CostReason { Group = 2, Own = 6, Points = -.3, Count = 0, Expected = 3 }, new CostReason { Group = 5, Own = 6, Points = -.2, Count = 6, Expected = 3 })
             == "You already have many expensive cards.", "the largest cause that fits in a sentence");
+        Check(Reasons(.1, new CostReason { Group = 5, Own = 2, Points = .3, Count = 3, Expected = 1.4 }, new CostReason { Group = 4, Own = 2, Points = .1, Count = 0, Expected = 2 })
+            == "With your deck: +10", "many cards of one cost are not many expensive cards");
         Check(Costs(.1, 0, 1, 1) == "You're short on 2-drops." && Costs(-.1, 6, 6, 6) == "You already have many cards that cost 7 or more.", "a card and those of its own cost");
         Check(Costs(.1, 6, 6, 1) == "You have many expensive cards, so a cheaper one helps." && Costs(.1, 6, 0, 4) == "You have many cheap cards, so a bigger one helps."
             && Costs(-.1, 6, 6, 4) == "You already have many expensive cards." && Costs(-.1, 6, 0, 1) == "You already have many cheap cards.", "a card and those of another cost");
@@ -97,6 +103,8 @@ internal static class DraftAssistantChecks
         Check(DraftAdviceText.Curve(curve, 60, false) == "This is a good curve. You have plenty of 6-drops, so look for 1-drops.", "a curve that can still change");
         Check(DraftAdviceText.Curve(new DeckReview { Heavy = new[] { 4, 6 }, Light = new[] { 0, 2, 3 } }, 30, false)
             == "Your curve could be better. You have plenty of 5-drops and cards that cost 7 or more, so look for 1-drops, 3-drops and 4-drops.", "every shortage that matters");
+        Check(DraftAdviceText.Curve(new DeckReview { Light = new[] { 0, 2 } }, 30, false) == "Your curve could be better. Look for 1-drops and 3-drops."
+            && DraftAdviceText.Curve(new DeckReview { Light = new[] { 0 } }, 30, true) == "Your curve could be better. It's light on 1-drops.", "a shortage without a cost there is much of");
         Check(DraftAdviceText.Curve(curve, 90, true) == "This is a great curve.", "a great curve is not criticised");
         Check(!DraftAdviceText.RatesDeck(DraftAdviceMode.AfterDraft, false) && DraftAdviceText.RatesDeck(DraftAdviceMode.AfterDraft, true)
             && DraftAdviceText.RatesDeck(DraftAdviceMode.DeckOnly, false) && !DraftAdviceText.RatesDeck(DraftAdviceMode.Off, true), "each mode shows the deck rating when it says");

@@ -117,7 +117,7 @@ internal static partial class NativeArena
                     && element.name.IndexOf("Clickblocker", StringComparison.OrdinalIgnoreCase) < 0) name(element, id);  // a blocker is never a control
         }
         NameRoot(Field(display, "m_confirmButton"), "draft.confirm");
-        NameRoot(NativeDraftAssistant.MenuButton, "draft.ratings");
+        if (NativeDraftGate.MenuButton is PegUIElement ratings) name(ratings, "draft.ratings");
         NameRoot(Field(display, "m_playButton"), "arena.play");
         NameRoot(Field(display, "m_retireButtonWidget"), "arena.retire");
         NameRoot(Field(display, "m_doneButton"), "arena.back");

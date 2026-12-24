@@ -13,6 +13,7 @@ internal sealed class NativeDraftHelp
     private const float First = .125f, Step = .108f;
     // The window against the height of the screen, and the most of the screen's width it takes.
     private const float DesktopWidth = 1.05f, PhoneWidth = 1.5f, WidestShare = .94f;
+    private const float SettleSeconds = 1;
     // The frame is drawn after ordinary lettering.
     private const int OverFrame = 1000;
     // World widths of a flag and a wreath at scale 1 (NativeDraftFlag).
@@ -22,6 +23,9 @@ internal sealed class NativeDraftHelp
     private readonly Bounds paper;
     private readonly List<Action> lines = new List<Action>();
     private readonly List<NativeDraftFlag> examples = new List<NativeDraftFlag>();
+    private readonly float settled = Time.realtimeSinceStartup + SettleSeconds;
+    // Its step on the Back button, until that has closed it.
+    private Navigation.NavigateBackHandler back;
 
     private static Transform Slides(DraftDisplay display) => display.transform.root.GetComponentsInChildren<Transform>(true).FirstOrDefault(part => part.name == "ArenaFTUESlides"
         && part.Find("Backer/Header/TitleText") != null && part.Find("Slide1/ArenaFTUE_Backer") != null && part.Find("Slide1/PageText/PageTitle") != null);
@@ -113,17 +117,24 @@ internal sealed class NativeDraftHelp
             var blocker = CameraUtils.CreateInputBlocker(view, "SoloStoneDraftHelpBlocker", root.transform, root.transform, 10f);
             blocker.layer = layer;
             blocker.AddComponent<PegUIElement>().AddEventListener(UIEventType.RELEASE, _ => Navigation.GoBack());
-            Navigation.Push(() => { Close(); return true; });
             Draw();
+            Navigation.Push(back = () => { back = null; Close(); return true; });
         }
         catch { Close(); throw; }
     }
 
-    // Every frame it is open: the client finishes lettering and banners late.
-    internal void Draw() { foreach (var line in lines) line(); }
+    // Every frame at first: the client finishes lettering and banners late.
+    internal void Draw()
+    {
+        if (Time.realtimeSinceStartup > settled && !examples.Any(example => example.Busy)) return;
+        foreach (var line in lines) line();
+    }
 
     internal void Close()
     {
+        // Closed without the Back button: its step must go too.
+        if (back != null) Navigation.RemoveHandler(back);
+        back = null;
         foreach (var example in examples) example.Destroy();
         if (root != null) UnityEngine.Object.Destroy(root);
     }
@@ -157,6 +168,5 @@ internal sealed class NativeDraftHelp
         return copy.GetComponent(ProfileFormKit.TextType);
     }
 
-    private static Bounds Around(GameObject part) => part.GetComponentsInChildren<MeshRenderer>().Select(drawn => drawn.bounds)
-        .Aggregate((all, one) => { all.Encapsulate(one); return all; });
+    private static Bounds Around(GameObject part) => ProfileFormKit.Around(part.GetComponentsInChildren<MeshRenderer>());
 }

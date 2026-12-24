@@ -356,7 +356,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
         NativeMatchTrackerOptions.Initialize(Logger);
         // SoloStone Options and Tracker Options: the two Options planks and the panels holding the controls above.
         NativeOptionsPanels.Initialize(harmony, Logger);
-        NativeDraftAssistant.Initialize(harmony, Logger, Config);
+        NativeDraftGate.Initialize(harmony, Logger, Config);
         NativeReportUI.Initialize(harmony, Logger, launch);
 #if !SOLOSTONE_RELEASE
         NativeUiGestures.Initialize(new Harmony(ClientBindings.LabOwner), Logger);

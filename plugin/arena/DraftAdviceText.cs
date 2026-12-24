@@ -67,7 +67,7 @@ internal static class DraftAdviceText
 
     internal static string Headline(CardAdvice card) => LocalUiText.Format("arena.draft.score", "Rating: {0}", Score(card));
 
-    // What the drafted cards do to the rating, and why when a fact stands out. Empty when they change nothing. name turns a card id
+    // What the drafted cards do to the rating, and why when a fact stands out. name turns a card id
     // into its name.
     internal static string Body(CardAdvice card, IReadOnlyList<string> partners, Func<string, string> name)
     {
@@ -79,26 +79,27 @@ internal static class DraftAdviceText
             LocalUiText.Format("arena.draft.with-deck", "With your deck: {0}", deck.ToString("+0;-0;0", CultureInfo.InvariantCulture)) };
         if (partners.Count > 0)
         {
-            string names = string.Join(", ", partners.Take(3).Select(name));
-            lines.Add(card.SynergyEffect >= 0 ? LocalUiText.Format("arena.draft.synergy", "Synergy: {0}", names)
+            string names = string.Join(Comma, partners.Take(3).Select(name));
+            lines.Add(card.SynergyEffect > -Smallest ? LocalUiText.Format("arena.draft.synergy", "Synergy: {0}", names)
                 : LocalUiText.Format("arena.draft.synergy-few", "Few of your cards go with it: {0}", names));
         }
         if (card.Copies > 0 && Explains(card.CopiesEffect, deck)) lines.Add(LocalUiText.Format("arena.draft.copies", "Copies in your deck: {0}", card.Copies));
         string curve = card.Costs.Where(cost => Explains(cost.Points, deck) && Math.Abs(cost.Count - cost.Expected) >= UnusualCount)
-            .Select(cost => Curve(cost, deck > 0)).FirstOrDefault(line => line != null);
+            .Select(cost => Curve(cost, card.Costs, deck > 0)).FirstOrDefault(line => line != null);
         if (curve != null) lines.Add(curve);
         return string.Join("\n", lines);
     }
 
     // What the drafted cards of one cost do to a card of its own cost. Null when that takes more than a sentence to follow.
-    private static string Curve(CostReason cost, bool good)
+    private static string Curve(CostReason cost, IReadOnlyList<CostReason> all, bool good)
     {
         bool many = cost.Count > cost.Expected;
         if (cost.Group == cost.Own)
             return good && !many ? LocalUiText.Format("arena.draft.cost-few", "You're short on {0}.", Drops(cost.Group))
                 : !good && many ? LocalUiText.Format("arena.draft.cost-many", "You already have many {0}.", Drops(cost.Group)) : null;
         if (!many) return null;
-        bool cheap = cost.Group <= Cheap, expensive = cost.Group >= Expensive;
+        bool Many(Func<int, bool> range) => range(cost.Group) && all.Where(other => range(other.Group)).Sum(other => other.Count - other.Expected) >= UnusualCount;
+        bool cheap = Many(group => group <= Cheap), expensive = Many(group => group >= Expensive);
         if (good) return expensive && cost.Own < cost.Group ? LocalUiText.Get("arena.draft.cost-cheaper", "You have many expensive cards, so a cheaper one helps.")
             : cheap && cost.Own > cost.Group ? LocalUiText.Get("arena.draft.cost-bigger", "You have many cheap cards, so a bigger one helps.") : null;
         return expensive && cost.Own >= Expensive ? LocalUiText.Get("arena.draft.cost-expensive", "You already have many expensive cards.")
@@ -112,9 +113,9 @@ internal static class DraftAdviceText
         : !card.Known ? LocalUiText.Get("arena.draft.unknown", "Not rated.")
         : LocalUiText.Get("arena.draft.about-card", "How good this card is for your deck. 50 is average.");
     internal static string ClassTitle(double wins) => LocalUiText.Format("arena.draft.your-class", "Class rating: {0}", Number(wins));
-    internal static string ClassMeaning => LocalUiText.Get("arena.draft.about-class", "How strong this class is in this Arena. 50 is average.");
+    internal static string ClassMeaning => LocalUiText.Get("arena.draft.about-class", "Of 100 games against the other classes, how many this class wins. 50 is average.");
     internal static string DeckTitle(DeckReview deck) => LocalUiText.Format("arena.draft.your-deck", "Deck rating: {0}", Number((deck.Beats ?? 0) * 100));
-    internal static string DeckMeaning => LocalUiText.Get("arena.draft.about-deck", "How strong your deck is so far: cards, synergy and curve. 50 is average.");
+    internal static string DeckMeaning => LocalUiText.Get("arena.draft.about-deck", "How strong your deck is: cards, synergy and curve. 50 is average.");
     internal static string CurveTitle(double share) => LocalUiText.Format("arena.draft.your-curve", "Curve rating: {0}", Number(share));
     internal static string CurveMeaning => LocalUiText.Get("arena.draft.about-curve", "How well your mana costs are spread. 50 is average.");
 
@@ -124,11 +125,12 @@ internal static class DraftAdviceText
     // The deck in a few sentences: card quality, synergy, best and weakest card.
     internal static string Deck(DeckReview deck, Func<string, string> name)
     {
+        // Judged by the number that shows.
         string verdict = !(deck.Beats is double beats) ? null
-            : beats >= .75 ? LocalUiText.Get("arena.draft.deck-great", "This is a great deck.")
-            : beats >= .5 ? LocalUiText.Get("arena.draft.deck-good", "This is a good deck.")
-            : beats >= .25 ? LocalUiText.Get("arena.draft.deck-fair", "Your deck could be better.")
-            : LocalUiText.Get("arena.draft.deck-bad", "Your deck needs work.");
+            : Rounded(beats * 100) >= 75 ? LocalUiText.Get("arena.draft.deck-great", "This is a great deck.")
+            : Rounded(beats * 100) >= 50 ? LocalUiText.Get("arena.draft.deck-good", "This is a good deck.")
+            : Rounded(beats * 100) >= 25 ? LocalUiText.Get("arena.draft.deck-fair", "Your deck could be better.")
+            : LocalUiText.Get("arena.draft.deck-bad", "This is a weak deck.");
         string together = deck.Together >= Clear ? LocalUiText.Get("arena.draft.together-well", "Your cards work well together.")
             : deck.Together <= -Clear ? LocalUiText.Get("arena.draft.together-badly", "Your cards don't fit together very well.") : null;
         string stars = deck.Best == deck.Weakest ? null
@@ -139,17 +141,22 @@ internal static class DraftAdviceText
     // The curve in a sentence or two. share: 0..100, its place among other curves. finished: no picks are left.
     internal static string Curve(DeckReview deck, double share, bool finished)
     {
+        share = Rounded(share);
         string verdict = share >= 75 ? LocalUiText.Get("arena.draft.curve-great", "This is a great curve.")
             : share >= 50 ? LocalUiText.Get("arena.draft.curve-good", "This is a good curve.")
             : share >= 25 ? LocalUiText.Get("arena.draft.curve-fair", "Your curve could be better.")
-            : LocalUiText.Get("arena.draft.curve-bad", "Your curve needs work.");
+            : LocalUiText.Get("arena.draft.curve-bad", "This is a weak curve.");
         if (deck.Light.Count == 0 || share >= 75) return verdict;
-        return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-was", "It's heavy on {0} and light on {1}.", All(deck.Heavy), All(deck.Light))
-            : LocalUiText.Format("arena.draft.curve-next", "You have plenty of {0}, so look for {1}.", All(deck.Heavy), All(deck.Light)));
+        string light = All(deck.Light);
+        if (deck.Heavy.Count == 0) return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-light", "It's light on {0}.", light)
+            : LocalUiText.Format("arena.draft.curve-look", "Look for {0}.", light));
+        return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-was", "It's heavy on {0} and light on {1}.", All(deck.Heavy), light)
+            : LocalUiText.Format("arena.draft.curve-next", "You have plenty of {0}, so look for {1}.", All(deck.Heavy), light));
     }
 
+    private static string Comma => LocalUiText.Get("arena.draft.comma", ", ");
     private static string All(IReadOnlyList<int> groups) => groups.Count == 1 ? Drops(groups[0]) : LocalUiText.Format("arena.draft.and", "{0} and {1}",
-        string.Join(LocalUiText.Get("arena.draft.comma", ", "), groups.Take(groups.Count - 1).Select(Drops)), Drops(groups[groups.Count - 1]));
+        string.Join(Comma, groups.Take(groups.Count - 1).Select(Drops)), Drops(groups[groups.Count - 1]));
     private static string Drops(int group) => group == 6 ? LocalUiText.Get("arena.draft.drops-big", "cards that cost 7 or more")
         : LocalUiText.Format("arena.draft.drops", "{0}-drops", group + 1);
 

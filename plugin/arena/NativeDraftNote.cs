@@ -58,8 +58,7 @@ internal sealed class NativeDraftNote
         return made;
     }
 
-    internal static Bounds Shown(TooltipPanel panel) => panel.m_background.GetComponentsInChildren<Renderer>().Select(part => part.bounds)
-        .Aggregate((all, part) => { all.Encapsulate(part); return all; });
+    internal static Bounds Shown(TooltipPanel panel) => ProfileFormKit.Around(panel.m_background.GetComponentsInChildren<Renderer>());
 
     // Nothing to explain: the area stops listening too.
     internal void Hide()

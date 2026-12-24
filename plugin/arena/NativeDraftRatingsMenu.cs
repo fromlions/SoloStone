@@ -102,7 +102,7 @@ internal sealed class NativeDraftRatingsMenu
     // In the lower right corner of the list, inside its border.
     private void PlaceHelp(IEnumerable<Renderer> paper)
     {
-        Bounds sheet = paper.Select(part => part.bounds).Aggregate((all, part) => { all.Encapsulate(part); return all; });
+        Bounds sheet = ProfileFormKit.Around(paper);
         float wide = help.bounds.size.x;
         if (wide > 0 && Mathf.Abs(wide - layout.HelpWidth) > .05f) help.transform.localScale *= layout.HelpWidth / wide;
         float inside = layout.HelpWidth / 2 + layout.ListWidth * Border;
@@ -113,7 +113,8 @@ internal sealed class NativeDraftRatingsMenu
         part.name.IndexOf("glow", StringComparison.OrdinalIgnoreCase) >= 0 || part.name.IndexOf("highlight", StringComparison.OrdinalIgnoreCase) >= 0;
 
     internal bool Alive => menu != null && title != null;
-    internal PegUIElement Button => Alive ? menu.m_button : null;
+    // The plate: the arrow itself takes no presses.
+    internal PegUIElement Button => Alive ? menu.m_selectedItem : null;
     internal bool Open => Alive && menu.isMenuShown();
     // The middle of the title plate.
     internal Vector3 Plate => title.transform.parent.TransformPoint(titleHome);

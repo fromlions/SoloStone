@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using BepInEx.Configuration;
@@ -109,7 +110,6 @@ internal static class NativeDraftAssistant
 
     internal static void Initialize(Harmony harmony, ManualLogSource logger, ConfigFile file)
     {
-        if (!ClassicCompatibility.DraftRatings) return;
         log = logger;
         mode = file.Bind("Arena", "DraftRatings", DraftAdviceMode.Off,
             "When an Arena draft shows its ratings (Classic only for now): Always, Hover (point at a card), AfterPick (choose first, then see), "
@@ -123,7 +123,6 @@ internal static class NativeDraftAssistant
         catch (Exception error) { Fail(error); }
     }
 
-    // For the test controls (NativeArenaTestUi).
     internal static PegUIElement MenuButton => menu?.Button;
 
     // During the reveal the client would show a second clicked card as the chosen one.
@@ -137,7 +136,6 @@ internal static class NativeDraftAssistant
         Attempt(() => { foreach (var tile in lit) if (tile != null) tile.SetHighlight(false); });
         foreach (var restore in rated.Values) Attempt(restore);
         Attempt(() => RateClass(false));
-        Attempt(() => menu?.Destroy());
         Attempt(Forget);
     }
 
@@ -151,6 +149,7 @@ internal static class NativeDraftAssistant
     {
         foreach (var flag in flags.Values) flag.Destroy();
         flags.Clear(); lit.Clear(); rated.Clear(); bars.Clear(); heard.Clear(); heroesHeard.Clear();
+        menu?.Destroy();
         menu = null; menuAsked = false; title = null;
         classNote?.Destroy();
         classNote = null; classLabel = null;
@@ -172,7 +171,8 @@ internal static class NativeDraftAssistant
         try
         {
             var current = DraftDisplay.Get();
-            if (current != display) { display = current; Forget(); }
+            // Not !=: to Unity a closed draft screen equals none, and would not be cleaned up until the next draft.
+            if (!ReferenceEquals(current, display)) { display = current; Forget(); }
             if (display == null) return;
             var offers = OffersOnScreen();
             if (offers.Count > 0 && stage != Stage.None) lastOffer = Time.realtimeSinceStartup;
@@ -299,7 +299,11 @@ internal static class NativeDraftAssistant
         string name = pool.ToString().ToLowerInvariant() + "-" + GameUtils.GetTagClassFromCardId(hero);
         if (values.TryGetValue(name, out var data)) return data;
         using (var stream = typeof(NativeDraftAssistant).Assembly.GetManifestResourceStream("SoloStone.DraftValues." + name + ".json"))
-            return values[name] = stream == null ? null : DraftValues.Read(EmbeddedJson.Read(stream));
+        {
+            if (stream == null) return values[name] = null;
+            // Without the strict check of EmbeddedJson: it is slow, three classes load in one frame, and the progression suite has done it.
+            using (var reader = new StreamReader(stream)) return values[name] = DraftValues.Read(MiniJSON.Json.Deserialize(reader.ReadToEnd()));
+        }
     }
 
     private static string TitleName => stage == Stage.Heroes ? "HeroHeader" : stage == Stage.Cards ? "DraftHeader" : Phone ? "TitleText" : "ChooseHeroHeaderText";
@@ -362,6 +366,7 @@ internal static class NativeDraftAssistant
                 flag.Explain(CardNote * size, () => hidden ? DraftAdviceText.HiddenTitle : DraftAdviceText.Headline(card), () => DraftAdviceText.Meaning(card, hidden), body.min.z);
             }
         if (stage == Stage.Cards) RateClass(DraftAdviceText.RatesCards(when), when != DraftAdviceMode.Hover);
+        else classNote?.Hide();
         if ((stage == Stage.Cards || stage == Stage.Ready) && DraftAdviceText.RatesDeck(when, stage == Stage.Ready)) DrawDeck(used, when);
         if (!used.Contains("marks")) marks?.Hide();
         foreach (var flag in flags) if (!used.Contains(flag.Key)) flag.Value.Hide();
@@ -450,6 +455,8 @@ internal static class NativeDraftAssistant
     private static void RateClass(bool show, bool number = true)
     {
         if (display == null) return;
+        // A label that was never found was never changed.
+        if (classLabel == null && !show) return;
         if (classLabel == null) classLabel = Portrait()?.GetComponentsInChildren(ProfileFormKit.TextType, true).FirstOrDefault(text => text.name == "ClassLabel");
         if (classLabel == null) return;
         string words = ProfileFormKit.TextOf(classLabel);
@@ -524,7 +531,7 @@ internal static class NativeDraftAssistant
         CloseBeside();
         int layer = card.gameObject.layer;
         beside = NativeDraftNote.Panel(title, text, layer);
-        var camera = Camera.allCameras.FirstOrDefault(eye => (eye.cullingMask & 1 << layer) != 0);
+        var camera = CameraUtils.FindFirstByLayerMask(1 << layer);
         if (beside == null || camera == null) { CloseBeside(); return; }
         beside.SetScale(TooltipPanel.FORGE_SCALE * BesideScale);
         Bounds body = card.GetMeshRenderer().bounds, shown = NativeDraftNote.Shown(beside);

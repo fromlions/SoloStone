@@ -326,8 +326,10 @@ question mark in that list explains the choices in the game:
 - **After Draft**: nothing while you draft, then only the rating of your finished deck.
 - **Off** (default): no ratings.
 
-The first three also rate the heroes on offer, your class, your deck and your curve. Point at a rating to see what it
-means, and at a card in your deck list to light up the cards it works well with. The faint lines in the mana curve show
+With touch, hold your finger on a card or a rating instead of pointing at it.
+
+The first three also rate your class, your deck and your curve; Always and On Hover rate the heroes on offer too: the number
+under a hero is the rating of its class, how many of 100 games it wins. Point at a rating to see what it means, and at a card in your deck list to light up the cards it works well with. The faint lines in the mana curve show
 where an average finished deck ends up. The choice is saved as `DraftRatings` under `[Arena]` in
 `BepInEx\config\solostone.plugin.cfg`.
 

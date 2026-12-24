@@ -228,7 +228,9 @@ internal sealed class DraftValues
                 if (above[from] <= 0 || above[to] >= 0) continue;
                 long self = table.Value[Table.Cell(from, from)] + table.Value[Table.Cell(to, to)] - 2L * table.Value[Table.Cell(from, to)];
                 double gain = (effect[to] - effect[from] + unit * self / 2.0) * scale * seen / DeckSize;
-                fewer[from] = Math.Max(fewer[from], gain); more[to] = Math.Max(more[to], gain);
+                // Part of a card above the usual number is not much of that cost.
+                if (above[from] >= unit) fewer[from] = Math.Max(fewer[from], gain);
+                more[to] = Math.Max(more[to], gain);
             }
         review.Heavy = Worth(fewer); review.Light = Worth(more);
         return review;
@@ -353,7 +355,7 @@ internal sealed class DeckReview
     public double Together { get; internal set; }
     public string Best { get; internal set; }
     public string Weakest { get; internal set; }
-    // The swaps that help the curve most: a card fewer of a cost group in Heavy, one more of a group in Light. Empty: none worth naming.
+    // The swaps that help the curve most: a card fewer of a cost group in Heavy, one more of a group in Light. Empty: none worth naming. Heavy can be empty alone.
     public IReadOnlyList<int> Heavy { get; internal set; } = Array.Empty<int>();
     public IReadOnlyList<int> Light { get; internal set; } = Array.Empty<int>();
 }
