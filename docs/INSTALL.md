@@ -312,7 +312,7 @@ Close or Escape to leave.
 
 A Classic Arena draft can show ratings; they start **off**. A flag under each offered card then shows how good that card
 is for the deck you have so far. The best of the three has a white edge. Your class, your deck and your mana curve have a
-rating too. Ratings go up to 99, and 50 is average. They come from games between bots, so
+rating too; those of the deck and the curve appear once you have five cards. Ratings go up to 99, and 50 is average. They come from games between bots, so
 they are advice, not rules.
 
 Press the title of the draft screen, while you choose your hero or cards, to choose when ratings show. The

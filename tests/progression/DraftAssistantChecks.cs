@@ -100,9 +100,9 @@ internal static class DraftAssistantChecks
         Check(DraftAdviceText.Meaning(offered, true) != DraftAdviceText.Meaning(offered, false), "a hidden rating says why");
         var curve = new DeckReview { Heavy = new[] { 5 }, Light = new[] { 0 } };
         Check(DraftAdviceText.Curve(curve, 40, true) == "Your curve could be better. It's heavy on 6-drops and light on 1-drops.", "a finished curve in words");
-        Check(DraftAdviceText.Curve(curve, 60, false) == "This is a good curve. You have plenty of 6-drops, so look for 1-drops.", "a curve that can still change");
+        Check(DraftAdviceText.Curve(curve, 60, false) == "This is a good curve. You have enough 6-drops for now, so look for 1-drops.", "a curve that can still change");
         Check(DraftAdviceText.Curve(new DeckReview { Heavy = new[] { 4, 6 }, Light = new[] { 0, 2, 3 } }, 30, false)
-            == "Your curve could be better. You have plenty of 5-drops and cards that cost 7 or more, so look for 1-drops, 3-drops and 4-drops.", "every shortage that matters");
+            == "Your curve could be better. You have enough 5-drops and cards that cost 7 or more for now, so look for 1-drops, 3-drops and 4-drops.", "every shortage that matters");
         Check(DraftAdviceText.Curve(new DeckReview { Light = new[] { 0, 2 } }, 30, false) == "Your curve could be better. Look for 1-drops and 3-drops."
             && DraftAdviceText.Curve(new DeckReview { Light = new[] { 0 } }, 30, true) == "Your curve could be better. It's light on 1-drops.", "a shortage without a cost there is much of");
         Check(DraftAdviceText.Curve(curve, 90, true) == "This is a great curve.", "a great curve is not criticised");
@@ -130,8 +130,8 @@ internal static class DraftAssistantChecks
             Check(values.ClassWins is > 30 and < 70, name + " has its class rating");
             Check(values.UsualCosts.Count == 8 && values.UsualCosts.Sum() == values.DeckSize, name + " has the costs of an average deck");
             var offered = pool.Where(card => card.Class.ToString() == name || card.Class.ToString() == "NEUTRAL").ToArray();
-            var missing = values.Missing(offered.Select(card => card.Id));
-            Check(missing.Count == 0, name + " rates every card the draft offers, not: " + string.Join(" ", missing));
+            var missing = offered.Select(card => card.Id).Except(values.Cards).ToArray();
+            Check(missing.Length == 0, name + " rates every card the draft offers, not: " + string.Join(" ", missing));
             // Drafts over the same offers: following the advice must give a better deck than taking the first card.
             double advised = 0, first = 0;
             int drafts = 0;

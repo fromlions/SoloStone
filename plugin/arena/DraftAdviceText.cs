@@ -117,7 +117,7 @@ internal static class DraftAdviceText
     internal static string DeckTitle(DeckReview deck) => LocalUiText.Format("arena.draft.your-deck", "Deck rating: {0}", Number((deck.Beats ?? 0) * 100));
     internal static string DeckMeaning => LocalUiText.Get("arena.draft.about-deck", "How strong your deck is: cards, synergy and curve. 50 is average.");
     internal static string CurveTitle(double share) => LocalUiText.Format("arena.draft.your-curve", "Curve rating: {0}", Number(share));
-    internal static string CurveMeaning => LocalUiText.Get("arena.draft.about-curve", "How well your mana costs are spread. 50 is average.");
+    internal static string CurveMeaning => LocalUiText.Get("arena.draft.about-curve", "How well your mana costs are spread. 50 is average, and early in a draft it stays near that.");
 
     internal static string MarksTitle => LocalUiText.Get("arena.draft.marks", "Target lines");
     internal static string MarksMeaning => LocalUiText.Get("arena.draft.about-marks", "Where the mana curve of an average finished deck ends up. A guide, not a rule.");
@@ -151,7 +151,7 @@ internal static class DraftAdviceText
         if (deck.Heavy.Count == 0) return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-light", "It's light on {0}.", light)
             : LocalUiText.Format("arena.draft.curve-look", "Look for {0}.", light));
         return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-was", "It's heavy on {0} and light on {1}.", All(deck.Heavy), light)
-            : LocalUiText.Format("arena.draft.curve-next", "You have plenty of {0}, so look for {1}.", All(deck.Heavy), light));
+            : LocalUiText.Format("arena.draft.curve-next", "You have enough {0} for now, so look for {1}.", All(deck.Heavy), light));
     }
 
     private static string Comma => LocalUiText.Get("arena.draft.comma", ", ");

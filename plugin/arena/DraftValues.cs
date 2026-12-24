@@ -77,7 +77,15 @@ internal sealed class DraftValues
     public IReadOnlyList<int> UsualCosts { get; }
     public IReadOnlyList<string> Cards => ids;
 
-    // json is what the plugin's EmbeddedJson.Read returns for the embedded file.
+    // json: the parsed file, from MiniJSON in the plugin and the stricter EmbeddedJson in the tests. What it holds:
+    // cards   [id, strength, share, odds, repeat]: what a copy adds to the win rate; how often the average drafted deck holds the card and how
+    //         often it is offered, both only against their own sum; what a second copy adds on top of strength, mostly below 0.
+    // tables  groups: how many; group: that of each card, in the order of cards; value and error: what two cards of these groups do for each
+    //         other, per pair of groups, as the lower triangle row by row. "curve" groups by cost and "kind" by minion, spell and weapon. In
+    //         every other table 0 is any other card, 1 a card whose text asks for the property in its name, 2 a card that has it, 3 both;
+    //         "against" is text that hurts such cards, or too many of them.
+    // links   [card, card, value, error]: the same for two single cards, by their place in cards, on top of the tables.
+    // Values and errors are in thousandths of a percentage point of win rate.
     public static DraftValues Read(object json) => new DraftValues(EmbeddedJson.Object(json));
 
     private DraftValues(JsonNode root)
@@ -139,9 +147,6 @@ internal sealed class DraftValues
     }
 
     private bool Knows(string id) => id != null && at.ContainsKey(id);
-
-    // Tests only: cards the draft can offer that this file does not know.
-    public IReadOnlyList<string> Missing(IEnumerable<string> pool) => pool.Where(id => !Knows(id)).Distinct().OrderBy(id => id, StringComparer.Ordinal).ToList();
 
     public IReadOnlyList<CardAdvice> Advise(IReadOnlyCollection<string> drafted, IReadOnlyList<string> offers)
     {

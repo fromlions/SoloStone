@@ -13,7 +13,7 @@ internal sealed class NativeDraftHelp
     private const float First = .125f, Step = .108f;
     // The window against the height of the screen, and the most of the screen's width it takes.
     private const float DesktopWidth = 1.05f, PhoneWidth = 1.5f, WidestShare = .94f;
-    private const float SettleSeconds = 1;
+    private const float SettleSeconds = 1, DrawSeconds = .1f;
     // The frame is drawn after ordinary lettering.
     private const int OverFrame = 1000;
     // World widths of a flag and a wreath at scale 1 (NativeDraftFlag).
@@ -23,7 +23,7 @@ internal sealed class NativeDraftHelp
     private readonly Bounds paper;
     private readonly List<Action> lines = new List<Action>();
     private readonly List<NativeDraftFlag> examples = new List<NativeDraftFlag>();
-    private readonly float settled = Time.realtimeSinceStartup + SettleSeconds;
+    private float settled, next;
     // Its step on the Back button, until that has closed it.
     private Navigation.NavigateBackHandler back;
 
@@ -117,16 +117,21 @@ internal sealed class NativeDraftHelp
             var blocker = CameraUtils.CreateInputBlocker(view, "SoloStoneDraftHelpBlocker", root.transform, root.transform, 10f);
             blocker.layer = layer;
             blocker.AddComponent<PegUIElement>().AddEventListener(UIEventType.RELEASE, _ => Navigation.GoBack());
+            settled = Time.realtimeSinceStartup + SettleSeconds;
             Draw();
             Navigation.Push(back = () => { back = null; Close(); return true; });
         }
         catch { Close(); throw; }
     }
 
-    // Every frame at first: the client finishes lettering and banners late.
+    // Again and again at first: the client finishes lettering and banners late, on a slow device much later.
     internal void Draw()
     {
-        if (Time.realtimeSinceStartup > settled && !examples.Any(example => example.Busy)) return;
+        float now = Time.realtimeSinceStartup;
+        if (now < next) return;
+        next = now + DrawSeconds;
+        if (examples.Any(example => example.Busy)) settled = now + SettleSeconds;
+        else if (now > settled) return;
         foreach (var line in lines) line();
     }
 

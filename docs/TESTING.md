@@ -322,7 +322,7 @@ These need no R7 case, because the client loses nothing there:
 | Packs (`data/packs/`, `plugin/FairPack*.cs`) | `fair-packs`, `cards` |
 | Native screens, the match flow or the client calls the plugin patches (`plugin/Native*.cs`, `plugin/client-bindings.txt`) | `native-bindings-logic`; with a client also `native-bindings`, `native-match`, `transport-invariants` |
 | What a play sends to the client (the history of a PLAY block, `plugin/NativeMatch.cs`) | As above (`native-match` runs admission rule R7), plus a live check with a real drag: see [Client drop prediction](#client-drop-prediction) |
-| Classic draft ratings (`plugin/arena/Draft*.cs`, `plugin/arena/NativeDraft*.cs`, `data/arena/draft-values/`) | `progression`, `deck-ui` (texts), `native-bindings-logic`; with a client also `native-bindings`. Nothing covers how they look: check the draft in the client on the desktop, tablet and phone layouts |
+| Classic draft ratings (`plugin/arena/Draft*.cs`, `plugin/arena/NativeDraft*.cs`, `data/arena/draft-values/`) | `progression`, `deck-ui` (texts), `native-bindings-logic`, `launcher` (a client member that only the ratings use needs a `draft` row in `plugin/classic-bindings.txt`); with a client also `native-bindings`. Nothing covers how they look: check the draft in the client on the desktop, tablet and phone layouts |
 | Ranked ladder (`plugin/LadderRules.cs`) or rank rewards | `ladder-rules`, `tier-presentation`, `ladder`, `ladder-extended` |
 | Card data (`facts/`, including `facts/drift/`) | `facts-drift`, `cards`, `goldens`, `engine-proof`, `ai-golden`, `launcher` (locale files) |
 | The launcher, installer or their scripts (`installer/`) | `launcher`, `installer-python` |
