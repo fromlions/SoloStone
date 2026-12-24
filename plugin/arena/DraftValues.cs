@@ -18,6 +18,7 @@ internal sealed class DraftValues
     private const double PartnerPoints = .4, PartnerErrors = 1.5;
     // The smallest gain, in points of win rate, for which a swap is suggested.
     private const double SwapPoints = .08;
+    private const int MostNamed = 3;
 
     private sealed class Table
     {
@@ -60,6 +61,9 @@ internal sealed class DraftValues
     private readonly long unit, oddsTotal;
     // Per number of drafted cards: mean and spread of the curve points of average drafted decks.
     private readonly int[][] curveSpread;
+    // The same for all points of a deck, of drafts by players of every level: from one who takes the best card a third of the time to one
+    // who always does.
+    private readonly int[][] deckSpread;
     // One unit of a whole-number deck sum, in points.
     private readonly double scale;
 
@@ -67,12 +71,10 @@ internal sealed class DraftValues
     public string Mode { get; }
     public string Class { get; }
     public int DeckSize { get; }
-    // Of 100 games between equal players: what this class wins against the other classes, and what the average drafted deck wins
-    // against the decks the opponents play. Null while the games for it have not been played.
+    // Of 100 games between equal players: what this class wins against the other classes. Null while they have not been played.
     public double? ClassWins { get; }
-    private double? DeckWins { get; }
-    // Cards per mana cost (0 to 7 and more) in the average finished deck. Null when the file has none.
-    public IReadOnlyList<double> UsualCosts { get; }
+    // Cards per mana cost (0 to 7 and more) in the average finished deck, as whole cards. Null when the file has none.
+    public IReadOnlyList<int> UsualCosts { get; }
     public IReadOnlyList<string> Cards => ids;
 
     // json is what the plugin's EmbeddedJson.Read returns for the embedded file.
@@ -86,9 +88,9 @@ internal sealed class DraftValues
         DeckSize = Required(root, "deck"); seen = Required(root, "seen");
         if (seen < 2 || seen > DeckSize) throw new InvalidDataException("Draft values: bad deck size.");
         ClassWins = EmbeddedJson.Integer(root, "classWins") / 1000.0;
-        DeckWins = EmbeddedJson.Integer(root, "deckWins") / 1000.0;
-        UsualCosts = root.TryGetValue("usualCosts", out object usual) ? Ints(usual).Select(count => count / 1000.0).ToArray() : null;
+        UsualCosts = root.TryGetValue("usualCosts", out object usual) ? Ints(usual) : null;
         curveSpread = root.TryGetValue("curveSpread", out object spread) ? EmbeddedJson.Array(spread).Select(Ints).ToArray() : null;
+        deckSpread = root.TryGetValue("deckSpread", out spread) ? EmbeddedJson.Array(spread).Select(Ints).ToArray() : null;
         var rows = RequiredList(root, "cards");
         int n = rows.Count;
         if (n == 0) throw new InvalidDataException("Draft values: no cards.");
@@ -161,20 +163,21 @@ internal sealed class DraftValues
             card.Tier = Math.Min(Tiers, 1 + (int)((1 - card.Beats) * Tiers));
             card.Copies = deck.Count[c];
             card.CopiesEffect = deck.Above[c] * repeat[c] * scale;
-            card.Cost = Cost(c, deck);
+            card.SynergyEffect = Synergy(c, deck);
+            card.Costs = Costs(c, deck);
         }
         known.AddRange(offers.Select((id, slot) => new { id, slot }).Where(x => !Knows(x.id)).Select(x => new CardAdvice { Id = x.id, Slot = x.slot }));
         return known;
     }
 
-    // The drafted cost group that does most for or against this card. Null without a curve table.
-    private CostReason Cost(int card, DeckState deck)
+    private CostReason[] Costs(int card, DeckState deck)
     {
-        if (curve < 0) return null;
+        if (curve < 0) return Array.Empty<CostReason>();
         var table = tables[curve];
         double Points(int group) => deck.GroupAbove[curve][group] * table.Value[Table.Cell(table.Group[card], group)] * scale;
-        int most = Enumerable.Range(0, table.Groups).OrderByDescending(group => Math.Abs(Points(group))).First();
-        return new CostReason { Group = most, Points = Points(most), Count = deck.GroupCount[curve][most], Expected = deck.Known * (double)table.Normal[most] / unit };
+        return Enumerable.Range(0, table.Groups).OrderByDescending(group => Math.Abs(Points(group))).Select(group => new CostReason {
+            Group = group, Own = table.Group[card], Points = Points(group), Count = deck.GroupCount[curve][group],
+            Expected = deck.Known * (double)table.Normal[group] / unit }).ToArray();
     }
 
     // The drafted cards that go well with this card, best first: from the tables for rare properties (Table.Shared) and the
@@ -199,11 +202,11 @@ internal sealed class DraftValues
         return found.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Key).ToList();
     }
 
-    // The deck rating, where it comes from, and the one swap that would help the curve most. Picks still to come count as
+    // The deck rating, where it comes from, and the swaps that would help the curve most. Picks still to come count as
     // average ones. A card's points hold for games in which it is among the first cards: seen of DeckSize games.
     public DeckReview Review(IReadOnlyCollection<string> drafted)
     {
-        var review = new DeckReview { Wins = DeckWins, Heavy = -1, Light = -1 };
+        var review = new DeckReview();
         if (drafted.Count == 0) return review;
         var deck = Deck(drafted);
         double strong = 0, together = Together(deck);
@@ -211,24 +214,29 @@ internal sealed class DraftValues
         // Leave out what each card scores with itself.
         foreach (string id in drafted.Where(Knows)) together -= own[at[id]] ?? (own[at[id]] = Together(Deck(new[] { id }))).Value;
         review.Strength = strong * seen / DeckSize; review.Together = together * seen / DeckSize;
-        if (DeckWins is double wins) review.Wins = Math.Max(1, Math.Min(99, wins + review.Strength + review.Together));
+        if (deckSpread != null && drafted.Count <= deckSpread.Length) review.Beats = Place(review.Strength + review.Together, deckSpread[drafted.Count - 1]);
         var cards = drafted.Where(Knows).Distinct().OrderByDescending(id => strength[at[id]]).ThenBy(id => id, StringComparer.Ordinal).ToArray();
         review.Best = cards.FirstOrDefault(); review.Weakest = cards.LastOrDefault();
         if (curve < 0) return review;
         // One card fewer of a cost there is more of than usual, one more of a cost there is less of.
         var table = tables[curve];
         long[] above = deck.GroupAbove[curve], effect = deck.Effect[curve];
-        double most = SwapPoints;
+        double[] fewer = new double[table.Groups], more = new double[table.Groups];
         for (int from = 0; from < table.Groups; from++)
             for (int to = 0; to < table.Groups; to++)
             {
                 if (above[from] <= 0 || above[to] >= 0) continue;
                 long self = table.Value[Table.Cell(from, from)] + table.Value[Table.Cell(to, to)] - 2L * table.Value[Table.Cell(from, to)];
                 double gain = (effect[to] - effect[from] + unit * self / 2.0) * scale * seen / DeckSize;
-                if (gain > most) { most = gain; review.Heavy = from; review.Light = to; }
+                fewer[from] = Math.Max(fewer[from], gain); more[to] = Math.Max(more[to], gain);
             }
+        review.Heavy = Worth(fewer); review.Light = Worth(more);
         return review;
     }
+
+    // The cost groups worth naming, cheapest first: those that gain at least half as much as the best one, at most MostNamed.
+    private static int[] Worth(double[] gains) => Enumerable.Range(0, gains.Length).Where(group => gains[group] > SwapPoints && gains[group] >= gains.Max() / 2)
+        .OrderByDescending(group => gains[group]).Take(MostNamed).OrderBy(group => group).ToArray();
 
     // What the drafted cards do for each other, in points. Every pair is seen from both sides, hence the half.
     private double Together(DeckState deck)
@@ -248,11 +256,13 @@ internal sealed class DraftValues
         double points = 0;
         for (int g = 0; g < tables[curve].Groups; g++) points += deck.GroupAbove[curve][g] / (double)unit * deck.Effect[curve][g] * scale / 2;
         var spread = curveSpread[drafted.Count - 1];
-        double z = (points * seen / DeckSize * 1000 - spread[0]) / Math.Max(1, spread[1]);
         // Average picks are still to come: what is known now carries over to the full deck in proportion to the cards drafted.
-        z *= drafted.Count / (double)DeckSize;
-        return 1 / (1 + Math.Exp(-1.7 * z)); // The normal distribution, within one percent.
+        return Place(points * seen / DeckSize, spread, drafted.Count / (double)DeckSize);
     }
+
+    // The share of others with fewer points. spread: their mean and spread, in thousandths. The normal distribution, within one percent.
+    private static double Place(double points, int[] spread, double weight = 1) =>
+        1 / (1 + Math.Exp(-1.7 * weight * (points * 1000 - spread[0]) / Math.Max(1, spread[1])));
 
     private DeckState Deck(IEnumerable<string> drafted)
     {
@@ -271,6 +281,15 @@ internal sealed class DraftValues
             for (int g = 0; g < table.Groups; g++) for (int h = 0; h < table.Groups; h++) effect[g] += above[h] * table.Value[Table.Cell(g, h)];
         }
         return deck;
+    }
+
+    // The tables for rare properties and the measured pairs, as in Partners.
+    private double Synergy(int card, DeckState deck)
+    {
+        long sum = 0;
+        for (int t = 0; t < tables.Length; t++) if (tables[t].Shared) sum += deck.Effect[t][tables[t].Group[card]];
+        foreach (var link in links[card]) sum += deck.Above[link.Card] * link.Value;
+        return sum * scale;
     }
 
     private double Total(int card, DeckState deck)
@@ -318,29 +337,33 @@ internal sealed class CardAdvice
     // Copies of this card already drafted, and the part of DeckEffect that comes from them.
     public int Copies { get; internal set; }
     public double CopiesEffect { get; internal set; }
-    public CostReason Cost { get; internal set; }
+    // The part of DeckEffect that comes from synergy. Below 0 with partners in the deck: an average deck has more of them.
+    public double SynergyEffect { get; internal set; }
+    // What the drafted cards do per cost, the largest effect first. Empty without a curve table.
+    public IReadOnlyList<CostReason> Costs { get; internal set; } = Array.Empty<CostReason>();
 }
 
 // The drafted deck in parts, in points of win rate against the average drafted deck.
 internal sealed class DeckReview
 {
-    // Expected wins out of 100 even games. Null while the games for it have not been played.
-    public double? Wins { get; internal set; }
+    // 0..1: share of other drafts of this class that were worse after as many picks. Null without cards or without the numbers for it.
+    public double? Beats { get; internal set; }
     // The cards one by one, and what they do for each other (synergy, copies and curve).
     public double Strength { get; internal set; }
     public double Together { get; internal set; }
     public string Best { get; internal set; }
     public string Weakest { get; internal set; }
-    // The best single swap for the curve: one card fewer of cost group Heavy, one more of Light. -1: none worth naming.
-    public int Heavy { get; internal set; }
-    public int Light { get; internal set; }
+    // The swaps that help the curve most: a card fewer of a cost group in Heavy, one more of a group in Light. Empty: none worth naming.
+    public IReadOnlyList<int> Heavy { get; internal set; } = Array.Empty<int>();
+    public IReadOnlyList<int> Light { get; internal set; } = Array.Empty<int>();
 }
 
 // What the drafted cards of one cost do to an offered card.
 internal sealed class CostReason
 {
-    // 0 is 0 and 1 mana, 6 is 7 mana and more.
+    // Their cost and that of the offered card: 0 is 0 and 1 mana, 6 is 7 mana and more.
     public int Group { get; internal set; }
+    public int Own { get; internal set; }
     // The part of DeckEffect that comes from these cards.
     public double Points { get; internal set; }
     // Drafted cards of this cost, and the same for the average draft at this point.

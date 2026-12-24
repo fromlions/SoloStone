@@ -651,6 +651,7 @@ F	Assembly-CSharp	InputManager	m_lastObjectMousedDown	UnityEngine.GameObject
 F	Assembly-CSharp	InputManager	m_lastObjectTwoFingerDown	UnityEngine.GameObject
 F	Assembly-CSharp	InputManager	m_touchedDownOnSmallHand	*
 F	Assembly-CSharp	LocalOptions	m_path	*
+F	Assembly-CSharp	ManaCostBar	m_maxValue	System.Single
 F	Assembly-CSharp	ManaCrystalMgr	manaTrayPhone	SlidingTray
 F	Assembly-CSharp	MassDisenchant	m_disenchantButton	NormalButton
 F	Assembly-CSharp	MassPackOpeningSummary	m_cards	*
@@ -1725,6 +1726,7 @@ M	Assembly-CSharp	DraftScene	NotifySceneLoadedWhenReady	*
 M	Assembly-CSharp	DraftScene	OnUIScreenLoaded	*
 M	Assembly-CSharp	DropdownControl	addItem	System.Void(System.Object)
 M	Assembly-CSharp	DropdownControl	isMenuShown	System.Boolean()
+M	Assembly-CSharp	DropdownControl	onUserCancelled	System.Void()
 M	Assembly-CSharp	DropdownControl	setItemChosenCallback	System.Void(DropdownControl+itemChosenCallback)
 M	Assembly-CSharp	DropdownControl	setItemTextCallback	System.Void(DropdownControl+itemTextCallback)
 M	Assembly-CSharp	DropdownControl	setSelection	System.Void(System.Object)
@@ -2441,6 +2443,7 @@ M	Assembly-CSharp	NameBanner	UpdateSubtext	*
 M	Assembly-CSharp	NarrativeManager	Get	NarrativeManager()
 M	Assembly-CSharp	NarrativeManager	OnArenaRewardsShown	*
 M	Assembly-CSharp	Navigation	GoBack	System.Boolean()
+M	Assembly-CSharp	Navigation	Push	System.Void(Navigation+NavigateBackHandler)
 M	Assembly-CSharp	Navigation	RemoveHandler	System.Boolean(Navigation+NavigateBackHandler)
 M	Assembly-CSharp	Navigation+NavigateBackHandler	Invoke	System.Boolean()
 M	Assembly-CSharp	NetCache	Get	*
@@ -3352,6 +3355,7 @@ M	UnityEngine.CoreModule	UnityEngine.Camera	ViewportToWorldPoint	UnityEngine.Vec
 M	UnityEngine.CoreModule	UnityEngine.Camera	WorldToScreenPoint	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Camera	WorldToViewportPoint	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_allCameras	UnityEngine.Camera[]()
+M	UnityEngine.CoreModule	UnityEngine.Camera	get_aspect	System.Single()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_cullingMask	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_current	UnityEngine.Camera()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_depth	System.Single()
@@ -3361,7 +3365,9 @@ M	UnityEngine.CoreModule	UnityEngine.Camera	get_main	UnityEngine.Camera()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_nearClipPlane	System.Single()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_orthographic	System.Boolean()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_orthographicSize	System.Single()
+M	UnityEngine.CoreModule	UnityEngine.Camera	get_pixelHeight	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_pixelRect	UnityEngine.Rect()
+M	UnityEngine.CoreModule	UnityEngine.Camera	get_pixelWidth	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_projectionMatrix	UnityEngine.Matrix4x4()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_targetTexture	UnityEngine.RenderTexture()
 M	UnityEngine.CoreModule	UnityEngine.Camera	get_worldToCameraMatrix	UnityEngine.Matrix4x4()
@@ -3415,6 +3421,7 @@ M	UnityEngine.CoreModule	UnityEngine.GameObject	get_layer	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	get_transform	UnityEngine.Transform()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	set_layer	System.Void(System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Graphics	Blit	System.Void(UnityEngine.Texture,UnityEngine.RenderTexture,UnityEngine.Vector2,UnityEngine.Vector2)
+M	UnityEngine.CoreModule	UnityEngine.LayerMask	NameToLayer	System.Int32(System.String)
 M	UnityEngine.CoreModule	UnityEngine.LayerMask	op_Implicit	UnityEngine.LayerMask(System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Light	set_cullingMask	System.Void(System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Material	CopyPropertiesFromMaterial	System.Void(UnityEngine.Material)
@@ -4338,6 +4345,7 @@ T	Assembly-CSharp	LeagueRankDbfRecord
 T	Assembly-CSharp	LoadingScreen		
 T	Assembly-CSharp	LocalOptions		
 T	Assembly-CSharp	LuckyDrawButton		
+T	Assembly-CSharp	ManaCostBar		
 T	Assembly-CSharp	ManaCrystalMgr		
 T	Assembly-CSharp	MassDisenchant		
 T	Assembly-CSharp	MatchingPopupDisplay		

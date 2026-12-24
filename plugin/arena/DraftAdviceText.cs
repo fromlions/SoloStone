@@ -10,11 +10,13 @@ internal enum DraftAdviceMode { Always, Hover, AfterPick, DeckOnly, AfterDraft, 
 // What the draft assistant says, from the numbers DraftValues gives. No Unity here: the tests compile this file unchanged.
 internal static class DraftAdviceText
 {
-    // Cards needed before the deck says anything, and the points of win rate that make it clearly better or worse than average.
-    private const int Enough = 5;
+    // Cards needed before the deck and the curve are rated, and the points of win rate that make it clearly better or worse than average.
+    internal const int Enough = 5;
     private const double Clear = 2;
     // Smaller effects (points of win rate) and smaller count differences are not mentioned.
     private const double Smallest = .1, UnusualCount = 1.5;
+    // Cost groups (CostReason): cheap is up to 2 mana, expensive is from 5.
+    private const int Cheap = 1, Expensive = 4;
 
     // The modes that rate the offered cards, and with them the classes and the curve.
     internal static bool RatesCards(DraftAdviceMode mode) => mode == DraftAdviceMode.Always || mode == DraftAdviceMode.Hover || mode == DraftAdviceMode.AfterPick;
@@ -32,6 +34,23 @@ internal static class DraftAdviceText
             case DraftAdviceMode.DeckOnly: return LocalUiText.Get("arena.draft.mode.deck", "Deck Rating Only");
             case DraftAdviceMode.AfterDraft: return LocalUiText.Get("arena.draft.mode.draft", "After Draft");
             default: return LocalUiText.Get("arena.draft.mode.off", "Off");
+        }
+    }
+
+    // The page behind the menu's question mark (NativeDraftHelp).
+    internal static string HelpTitle => LocalUiText.Get("arena.draft.help", "Draft Ratings");
+    internal static string HelpPicks => LocalUiText.Get("arena.draft.help.picks", "While you pick");
+    internal static string HelpDeck => LocalUiText.Get("arena.draft.help.decks", "Only your deck");
+    internal static string ModeMeaning(DraftAdviceMode mode)
+    {
+        switch (mode)
+        {
+            case DraftAdviceMode.Always: return LocalUiText.Get("arena.draft.help.always", "a rating on every card");
+            case DraftAdviceMode.Hover: return LocalUiText.Get("arena.draft.help.hover", "only the card you point at");
+            case DraftAdviceMode.AfterPick: return LocalUiText.Get("arena.draft.help.after", "choose first, then see");
+            case DraftAdviceMode.DeckOnly: return LocalUiText.Get("arena.draft.help.deck", "its rating while you draft");
+            case DraftAdviceMode.AfterDraft: return LocalUiText.Get("arena.draft.help.draft", "its rating once it is finished");
+            default: return LocalUiText.Get("arena.draft.help.off", "no ratings");
         }
     }
 
@@ -54,20 +73,36 @@ internal static class DraftAdviceText
     {
         if (!card.Known) return LocalUiText.Get("arena.draft.unknown", "Not rated.");
         int alone = Rounded(card.BaseBeats * 100), deck = Rounded(card.Beats * 100) - alone;
-        var lines = new List<string>();
-        if (deck != 0)
+        // The first two add up to the rating.
+        var lines = new List<string> {
+            LocalUiText.Format("arena.draft.base", "Base value: {0}", alone),
+            LocalUiText.Format("arena.draft.with-deck", "With your deck: {0}", deck.ToString("+0;-0;0", CultureInfo.InvariantCulture)) };
+        if (partners.Count > 0)
         {
-            // The two add up to the rating.
-            lines.Add(LocalUiText.Format("arena.draft.base", "Base value: {0}", alone));
-            lines.Add(LocalUiText.Format("arena.draft.with-deck", "With your deck: {0}", deck.ToString("+0;-0", CultureInfo.InvariantCulture)));
+            string names = string.Join(", ", partners.Take(3).Select(name));
+            lines.Add(card.SynergyEffect >= 0 ? LocalUiText.Format("arena.draft.synergy", "Synergy: {0}", names)
+                : LocalUiText.Format("arena.draft.synergy-few", "Few of your cards go with it: {0}", names));
         }
-        if (partners.Count > 0) lines.Add(LocalUiText.Format("arena.draft.synergy", "Synergy: {0}", string.Join(", ", partners.Take(3).Select(name))));
         if (card.Copies > 0 && Explains(card.CopiesEffect, deck)) lines.Add(LocalUiText.Format("arena.draft.copies", "Copies in your deck: {0}", card.Copies));
-        if (card.Cost is CostReason cost && Explains(cost.Points, deck) && Math.Abs(cost.Count - cost.Expected) >= UnusualCount)
-            lines.Add(cost.Count < cost.Expected ? LocalUiText.Format("arena.draft.cost-few", "You're short on {0}.", Drops(cost.Group))
-                : deck > 0 ? LocalUiText.Format("arena.draft.cost-room", "Goes well with all your {0}.", Drops(cost.Group))
-                : LocalUiText.Format("arena.draft.cost-many", "You already have many {0}.", Drops(cost.Group)));
+        string curve = card.Costs.Where(cost => Explains(cost.Points, deck) && Math.Abs(cost.Count - cost.Expected) >= UnusualCount)
+            .Select(cost => Curve(cost, deck > 0)).FirstOrDefault(line => line != null);
+        if (curve != null) lines.Add(curve);
         return string.Join("\n", lines);
+    }
+
+    // What the drafted cards of one cost do to a card of its own cost. Null when that takes more than a sentence to follow.
+    private static string Curve(CostReason cost, bool good)
+    {
+        bool many = cost.Count > cost.Expected;
+        if (cost.Group == cost.Own)
+            return good && !many ? LocalUiText.Format("arena.draft.cost-few", "You're short on {0}.", Drops(cost.Group))
+                : !good && many ? LocalUiText.Format("arena.draft.cost-many", "You already have many {0}.", Drops(cost.Group)) : null;
+        if (!many) return null;
+        bool cheap = cost.Group <= Cheap, expensive = cost.Group >= Expensive;
+        if (good) return expensive && cost.Own < cost.Group ? LocalUiText.Get("arena.draft.cost-cheaper", "You have many expensive cards, so a cheaper one helps.")
+            : cheap && cost.Own > cost.Group ? LocalUiText.Get("arena.draft.cost-bigger", "You have many cheap cards, so a bigger one helps.") : null;
+        return expensive && cost.Own >= Expensive ? LocalUiText.Get("arena.draft.cost-expensive", "You already have many expensive cards.")
+            : cheap && cost.Own <= Cheap ? LocalUiText.Get("arena.draft.cost-cheap", "You already have many cheap cards.") : null;
     }
 
     // What each number means, for the tooltips of the ratings themselves.
@@ -78,8 +113,8 @@ internal static class DraftAdviceText
         : LocalUiText.Get("arena.draft.about-card", "How good this card is for your deck. 50 is average.");
     internal static string ClassTitle(double wins) => LocalUiText.Format("arena.draft.your-class", "Class rating: {0}", Number(wins));
     internal static string ClassMeaning => LocalUiText.Get("arena.draft.about-class", "How strong this class is in this Arena. 50 is average.");
-    internal static string DeckTitle(DeckReview deck) => LocalUiText.Format("arena.draft.your-deck", "Deck rating: {0}", Number(deck.Wins ?? 0));
-    internal static string DeckMeaning => LocalUiText.Get("arena.draft.about-deck", "How strong your deck is: cards, synergy, curve and class together.");
+    internal static string DeckTitle(DeckReview deck) => LocalUiText.Format("arena.draft.your-deck", "Deck rating: {0}", Number((deck.Beats ?? 0) * 100));
+    internal static string DeckMeaning => LocalUiText.Get("arena.draft.about-deck", "How strong your deck is so far: cards, synergy and curve. 50 is average.");
     internal static string CurveTitle(double share) => LocalUiText.Format("arena.draft.your-curve", "Curve rating: {0}", Number(share));
     internal static string CurveMeaning => LocalUiText.Get("arena.draft.about-curve", "How well your mana costs are spread. 50 is average.");
 
@@ -87,32 +122,34 @@ internal static class DraftAdviceText
     internal static string MarksMeaning => LocalUiText.Get("arena.draft.about-marks", "Where the mana curve of an average finished deck ends up. A guide, not a rule.");
 
     // The deck in a few sentences: card quality, synergy, best and weakest card.
-    internal static string Deck(DeckReview deck, int drafted, Func<string, string> name)
+    internal static string Deck(DeckReview deck, Func<string, string> name)
     {
-        if (drafted < Enough) return LocalUiText.Get("arena.draft.early", "Too early to say. Pick a few more cards.");
-        string cards = deck.Strength >= Clear ? LocalUiText.Get("arena.draft.cards-strong", "You have strong cards.")
-            : deck.Strength <= -Clear ? LocalUiText.Get("arena.draft.cards-weak", "Your cards are on the weak side.")
-            : LocalUiText.Get("arena.draft.cards-average", "Your cards are about average.");
-        string together = deck.Together >= Clear ? LocalUiText.Get("arena.draft.together-well", "They work well together.")
-            : deck.Together <= -Clear ? LocalUiText.Get("arena.draft.together-badly", "They don't fit together very well.") : null;
+        string verdict = !(deck.Beats is double beats) ? null
+            : beats >= .75 ? LocalUiText.Get("arena.draft.deck-great", "This is a great deck.")
+            : beats >= .5 ? LocalUiText.Get("arena.draft.deck-good", "This is a good deck.")
+            : beats >= .25 ? LocalUiText.Get("arena.draft.deck-fair", "Your deck could be better.")
+            : LocalUiText.Get("arena.draft.deck-bad", "Your deck needs work.");
+        string together = deck.Together >= Clear ? LocalUiText.Get("arena.draft.together-well", "Your cards work well together.")
+            : deck.Together <= -Clear ? LocalUiText.Get("arena.draft.together-badly", "Your cards don't fit together very well.") : null;
         string stars = deck.Best == deck.Weakest ? null
             : LocalUiText.Format("arena.draft.stars", "{0} is your best card, {1} your weakest.", name(deck.Best), name(deck.Weakest));
-        return string.Join(" ", new[] { cards, together, stars }.Where(line => line != null));
+        return string.Join(" ", new[] { verdict, together, stars }.Where(line => line != null));
     }
 
     // The curve in a sentence or two. share: 0..100, its place among other curves. finished: no picks are left.
-    internal static string Curve(DeckReview deck, double share, int drafted, bool finished)
+    internal static string Curve(DeckReview deck, double share, bool finished)
     {
-        if (drafted < Enough) return LocalUiText.Get("arena.draft.early", "Too early to say. Pick a few more cards.");
         string verdict = share >= 75 ? LocalUiText.Get("arena.draft.curve-great", "This is a great curve.")
             : share >= 50 ? LocalUiText.Get("arena.draft.curve-good", "This is a good curve.")
             : share >= 25 ? LocalUiText.Get("arena.draft.curve-fair", "Your curve could be better.")
             : LocalUiText.Get("arena.draft.curve-bad", "Your curve needs work.");
-        if (deck.Heavy < 0 || share >= 75) return verdict;
-        return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-was", "It's heavy on {0} and light on {1}.", Drops(deck.Heavy), Drops(deck.Light))
-            : LocalUiText.Format("arena.draft.curve-next", "You have plenty of {0}, so look for {1}.", Drops(deck.Heavy), Drops(deck.Light)));
+        if (deck.Light.Count == 0 || share >= 75) return verdict;
+        return verdict + " " + (finished ? LocalUiText.Format("arena.draft.curve-was", "It's heavy on {0} and light on {1}.", All(deck.Heavy), All(deck.Light))
+            : LocalUiText.Format("arena.draft.curve-next", "You have plenty of {0}, so look for {1}.", All(deck.Heavy), All(deck.Light)));
     }
 
+    private static string All(IReadOnlyList<int> groups) => groups.Count == 1 ? Drops(groups[0]) : LocalUiText.Format("arena.draft.and", "{0} and {1}",
+        string.Join(LocalUiText.Get("arena.draft.comma", ", "), groups.Take(groups.Count - 1).Select(Drops)), Drops(groups[groups.Count - 1]));
     private static string Drops(int group) => group == 6 ? LocalUiText.Get("arena.draft.drops-big", "cards that cost 7 or more")
         : LocalUiText.Format("arena.draft.drops", "{0}-drops", group + 1);
 

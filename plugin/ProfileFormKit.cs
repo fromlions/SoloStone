@@ -159,6 +159,14 @@ internal static class ProfileFormKit
         AccessTools.Property(TextType, "ResizeToFit")?.SetValue(text, false, null);
     }
 
+    // Draws a text after what is drawn in a later queue than text usually is. A queue set on its material would not last: UberText renews it.
+    internal static void DrawLater(Component text, int by)
+    {
+        if (text == null || TextType == null) return;
+        AccessTools.Field(TextType, "m_RenderQueue")?.SetValue(text, by);
+        UpdateNow(text);
+    }
+
     // Plank fallback keeps its native hit target while fitting the same two-line cell as the checkbox row.
     internal static void SizeOnPlane(GameObject item, Vector3 right, Vector3 up, float width, float height)
     {

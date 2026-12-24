@@ -30,6 +30,7 @@ internal sealed class NativeDraftFlag
     };
 
     private readonly bool rolls;
+    private readonly int layer;
     private readonly GameObject root;
     private NativeDraftNote note;
     private readonly HeroLabel label;
@@ -45,12 +46,13 @@ internal sealed class NativeDraftFlag
     private float open;
     private const float RollSeconds = .16f;
 
-    internal NativeDraftFlag(DraftDisplay display, string name, bool rolls)
+    // parent and layer: for a flag that is not on the draft screen itself.
+    internal NativeDraftFlag(DraftDisplay display, string name, bool rolls, Transform parent = null, int layer = -1)
     {
-        this.rolls = rolls;
+        this.rolls = rolls; this.layer = layer;
         root = GameUtils.InstantiateGameObject(display.m_heroLabelPrefab) as GameObject ?? throw new InvalidOperationException("Draft flag did not load.");
         root.name = name;
-        root.transform.SetParent(display.transform, true);
+        root.transform.SetParent(parent != null ? parent : display.transform, true);
         root.transform.eulerAngles = Vector3.zero;
         label = root.GetComponent<HeroLabel>();
         plate = root.GetComponentInChildren<Widget>(true);
@@ -64,7 +66,8 @@ internal sealed class NativeDraftFlag
     private float ornamentWidth;
 
     // find: any copy of the ornament on the client's screens, shown or not. The banner stays until there is one.
-    internal void Wear(Func<Renderer> find, float size)
+    // digits: how much larger than on a banner the number is.
+    internal void Wear(Func<Renderer> find, float size, float digits = 1)
     {
         if (ornament != null || plaque == null) return;
         var source = find();
@@ -76,6 +79,7 @@ internal sealed class NativeDraftFlag
         ornament = copy.AddComponent<MeshRenderer>();
         ornament.sharedMaterials = source.sharedMaterials;
         ornamentWidth = size;
+        score.localScale *= digits;
         plaque.enabled = false;
         shown = null;
     }
@@ -127,6 +131,7 @@ internal sealed class NativeDraftFlag
         Roll(shown == next);
         // Everything is measured on the whole flag; only then is it rolled.
         float rolled = open;
+        if (layer >= 0 && plaque != null && plaque.gameObject.layer != layer) ProfileFormKit.SetLayer(root, layer);
         open = 1; Hang();
         label.SetNameColor(ink);
         if (ornament != null) PlaceOrnament();
@@ -188,16 +193,17 @@ internal sealed class NativeDraftFlag
 
     private const float RatedSize = 1.5f;
 
-    // Centres the drawn digits on the visible part of the banner. The font leaves room above the digits, and the banner narrows
-    // to a point, so its lower part (low: share of its height) does not count.
+    // Centres the drawn digits on the visible part of the banner. The font leaves room above the digits (headroom: share of the
+    // text's height), and the banner narrows to a point, so its lower part (low: share of its height) does not count.
     private void Centre(float edge)
     {
         if (score == null) return;
         var digits = score.GetComponentsInChildren<MeshRenderer>(false).FirstOrDefault(part => part.enabled && part.bounds.size.x > 0);
         if (digits == null) return;
-        const float low = .42f;
+        const float low = .42f, headroom = .11f;
         Bounds cloth = plaque.bounds, text = digits.bounds;
-        var middle = ornament != null ? ornament.bounds.center : new Vector3(cloth.center.x, 0, (Mathf.Min(cloth.max.z, edge) + cloth.min.z + cloth.size.z * low) / 2);
+        var middle = ornament != null ? ornament.bounds.center + new Vector3(0, 0, text.size.z * headroom)
+            : new Vector3(cloth.center.x, 0, (Mathf.Min(cloth.max.z, edge) + cloth.min.z + cloth.size.z * low) / 2);
         var off = new Vector3(middle.x - text.center.x, 0, middle.z - text.center.z);
         if (off.sqrMagnitude > .0004f) score.position += off;
     }

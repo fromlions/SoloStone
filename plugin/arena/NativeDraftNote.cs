@@ -34,22 +34,32 @@ internal sealed class NativeDraftNote
     private void Open()
     {
         Close();
-        var prefab = TooltipPanelManager.Get()?.m_tooltipPanelPrefab;
-        if (prefab == null || words == null) return;
-        panel = UnityEngine.Object.Instantiate(prefab);
-        panel.Reset();
-        panel.Initialize(heading(), words());
-        panel.SetScale(TooltipPanel.FORGE_SCALE);
-        ProfileFormKit.SetLayer(panel.gameObject, host.layer);
-        Move();
+        if (words == null) return;
+        panel = Panel(heading(), words(), host.layer);
+        if (panel != null) Move();
     }
 
     private void Move()
     {
-        Bounds shown = panel.m_background.GetComponentsInChildren<Renderer>().Select(part => part.bounds)
-            .Aggregate((all, part) => { all.Encapsulate(part); return all; });
+        Bounds shown = Shown(panel);
         panel.transform.position += corner - new Vector3(shown.min.x, shown.min.y, shown.max.z);
     }
+
+    // The client's tooltip panel on its own. Null while the client has none.
+    internal static TooltipPanel Panel(string title, string text, int layer)
+    {
+        var prefab = TooltipPanelManager.Get()?.m_tooltipPanelPrefab;
+        if (prefab == null) return null;
+        var made = UnityEngine.Object.Instantiate(prefab);
+        made.Reset();
+        made.Initialize(title, text);
+        made.SetScale(TooltipPanel.FORGE_SCALE);
+        ProfileFormKit.SetLayer(made.gameObject, layer);
+        return made;
+    }
+
+    internal static Bounds Shown(TooltipPanel panel) => panel.m_background.GetComponentsInChildren<Renderer>().Select(part => part.bounds)
+        .Aggregate((all, part) => { all.Encapsulate(part); return all; });
 
     // Nothing to explain: the area stops listening too.
     internal void Hide()

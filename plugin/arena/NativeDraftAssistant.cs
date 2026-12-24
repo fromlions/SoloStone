@@ -30,6 +30,9 @@ internal static class NativeDraftAssistant
     private static ConfigEntry<DraftAdviceMode> mode;
     private static ManualLogSource log;
     private static bool failed;
+    // The mode of the last read, and whether that draft has no ratings at all.
+    private static DraftAdviceMode readFor;
+    private static bool unrated;
 
     // Current screen state.
     private static DraftDisplay display;
@@ -58,6 +61,12 @@ internal static class NativeDraftAssistant
     private static Component classLabel;
     private static NativeDraftNote classNote;
     private static NativeDraftMarks marks;
+    private static NativeDraftHelp help;
+    // The phone's rating panel beside the card under the pointer.
+    private static TooltipPanel beside;
+    // The hero under the pointer, by place; -1: none.
+    private static int heroPointed = -1;
+    private static readonly HashSet<PegUIElement> heroesHeard = new HashSet<PegUIElement>();
     private static readonly HashSet<DeckTrayCardListContent> heard = new HashSet<DeckTrayCardListContent>();
 
     // Where a hero's banner changes colour, worst to best, by the wins of the class out of 100.
@@ -75,19 +84,24 @@ internal static class NativeDraftAssistant
     // Offsets to the top edge of a flag, in world units. Title offsets start at the plate's middle. Curve offsets start at the
     // bars' upper right corner (TrayCurve: above their middle) and scale with the bars; the card overlap scales with the card.
     private const float CardWidth = 13.6f, BarsHeight = 10.18f;
-    private const float Lift = .3f, CardOverlap = .3f;
-    private static readonly Vector3 DesktopTitle = new Vector3(19.1f, 1, -4.4f), DesktopReady = new Vector3(23f, 1, -21.3f),
-        PhoneTitle = new Vector3(33f, 1, -5f), PhoneReady = new Vector3(29.3f, 1, -20.7f),
-        BesideCurve = new Vector3(6f, 0, 1.9f), PhoneCurve = new Vector3(9.4f, 0, 2.9f), TrayCurve = new Vector3(0, 0, 5.5f);
+    private const float Lift = .3f, CardOverlap = .3f, BesideGap = .6f;
+    // The phone's smaller rating panel against the client's own, and where a panel starts: under the card's mana cost, in shares of its
+    // height.
+    private const float BesideScale = .72f, BesideDrop = .22f;
+    private static readonly Vector3 DesktopTitle = new Vector3(17.2f, 1, -3.65f), DesktopReady = new Vector3(23.26f, 1, -21.2f),
+        PhoneTitle = new Vector3(25.85f, 1, -6.46f), PhoneReady = new Vector3(16.6f, 1, -37.42f),
+        CurveCorner = new Vector3(1.51f, 0, 1.51f), TrayCorner = new Vector3(1.45f, 0, 2.33f);
     // From the top edge of a flag to the upper left corner of its tooltip.
     private static readonly Vector3 CardNote = new Vector3(4.6f, 2, 0), ClassNote = new Vector3(1f, 2, 8f);
     private static readonly Vector3 DeckNote = new Vector3(4f, 2, 0), PhoneDeckNote = new Vector3(-30f, 2, -6f),
-        MarksNote = new Vector3(-10f, 2, 0), CurveNote = new Vector3(4f, 2, 0), TrayNote = new Vector3(-37f, 2, 0),
+        MarksNote = new Vector3(-10f, 2, 0), CurveNote = new Vector3(4f, 2, 0), TrayNote = new Vector3(-37f, 2, 0), PhoneReadyNote = new Vector3(-13f, 2, 27f),
         TrayMarksNote = new Vector3(-26f, 2, 4f);
     // Width of the ornaments behind a number: the wreath of the win record and the crystal of the hero power.
     private const float WreathWidth = 7.6f, CrystalWidth = 5f;
+    // The crystal fills its corner, which is larger in the phone's deck view.
+    private const float CrystalSize = .49f, CrystalDigits = 1.72f, TrayCrystal = .665f;
     // The phone layout has room for larger numbers.
-    private const float PhoneCard = 1.3f, PhoneDeck = 1.68f, PhoneCurveSize = 1.3f, PhoneOverlap = 1.1f;
+    private const float PhoneCard = 1.3f, PhoneDeck = 1.26f, PhoneReadyDeck = 1.35f, PhoneOverlap = 1.1f;
     private static bool Phone => UniversalInputManager.UsePhoneUI;
 
     // After a pick the scores show on the offered cards for a moment: NativeArena holds the next offer until then.
@@ -97,7 +111,7 @@ internal static class NativeDraftAssistant
     {
         if (!ClassicCompatibility.DraftRatings) return;
         log = logger;
-        mode = file.Bind("Arena", "DraftRatings", DraftAdviceMode.Always,
+        mode = file.Bind("Arena", "DraftRatings", DraftAdviceMode.Off,
             "When an Arena draft shows its ratings (Classic only for now): Always, Hover (point at a card), AfterPick (choose first, then see), "
             + "DeckOnly (only the deck's rating), AfterDraft (only the finished deck's rating) or Off. Also in the draft screen's title.");
         try
@@ -108,6 +122,9 @@ internal static class NativeDraftAssistant
         }
         catch (Exception error) { Fail(error); }
     }
+
+    // For the test controls (NativeArenaTestUi).
+    internal static PegUIElement MenuButton => menu?.Button;
 
     // During the reveal the client would show a second clicked card as the chosen one.
     private static bool OneChoice() => !Revealing;
@@ -133,13 +150,16 @@ internal static class NativeDraftAssistant
     private static void Forget()
     {
         foreach (var flag in flags.Values) flag.Destroy();
-        flags.Clear(); lit.Clear(); rated.Clear(); bars.Clear(); heard.Clear();
+        flags.Clear(); lit.Clear(); rated.Clear(); bars.Clear(); heard.Clear(); heroesHeard.Clear();
         menu = null; menuAsked = false; title = null;
         classNote?.Destroy();
         classNote = null; classLabel = null;
         marks?.Destroy();
         marks = null;
-        offerIds = null; taken = false;
+        CloseBeside();
+        help?.Close();
+        help = null;
+        offerIds = null; taken = false; heroPointed = -1;
         nextBarsRead = nextDraw = revealUntil = 0;
         Read(Stage.None, null, null);
     }
@@ -155,9 +175,9 @@ internal static class NativeDraftAssistant
             if (current != display) { display = current; Forget(); }
             if (display == null) return;
             var offers = OffersOnScreen();
-            if (advice.Count > 0 || stage == Stage.Heroes) lastOffer = Time.realtimeSinceStartup;
+            if (offers.Count > 0 && stage != Stage.None) lastOffer = Time.realtimeSinceStartup;
             bool other = !SameOffer(offers);
-            if (other || advice.Count == 0 && Time.realtimeSinceStartup >= nextIdleRead)
+            if (other || mode.Value != readFor || Waiting(offers.Count > 0) && Time.realtimeSinceStartup >= nextIdleRead)
             {
                 nextIdleRead = Time.realtimeSinceStartup + IdleReadSeconds;
                 var now = view();
@@ -165,6 +185,7 @@ internal static class NativeDraftAssistant
                 if (other)
                 {
                     taken = false;
+                    CloseBeside();
                     offerIds = offers.Select(offer => offer.Key).ToArray();
                     movingUntil = Time.realtimeSinceStartup + SettleSeconds;
                 }
@@ -176,14 +197,19 @@ internal static class NativeDraftAssistant
                     menu = null; menuAsked = false;
                 }
             }
+            if (help != null && help.Alive) help.Draw();
             if (!Moving(offers) && Time.realtimeSinceStartup < nextDraw) return;
             nextDraw = Time.realtimeSinceStartup + StillDrawSeconds;
             Menu();
-            Listen();
+            Listen(offers);
             Draw(offers, mode.Value);
         }
         catch (Exception error) { Fail(error); }
     }
+
+    // The run can change without a new offer: only then is it read again on a clock. With ratings off there is just the menu to show.
+    private static bool Waiting(bool offered) => mode.Value == DraftAdviceMode.Off ? offered != (stage != Stage.None) && !unrated
+        : advice.Count == 0 && !(offered && unrated);
 
     private static bool SameOffer(List<KeyValuePair<string, Actor>> offers)
     {
@@ -210,7 +236,7 @@ internal static class NativeDraftAssistant
             placesNow.Add(new Vector3(bars[0].gameObject.activeInHierarchy ? 1 : 0, 0, 0));
         }
         bool moved = placesNow.Count != places.Count || menu != null && menu.Open
-            || stage == Stage.Heroes && DraftAdviceText.RatesCards(mode.Value) && rated.Count < heroes.Count(wins => wins != null);
+            || stage == Stage.Heroes && mode.Value == DraftAdviceMode.Always && rated.Count < heroes.Count(wins => wins != null);
         for (int i = 0; !moved && i < places.Count; i++) moved = (placesNow[i] - places[i]).sqrMagnitude > 1e-6f;
         foreach (var flag in flags.Values) moved |= flag.Busy;
         var before = places; places = placesNow; placesNow = before;
@@ -242,7 +268,7 @@ internal static class NativeDraftAssistant
 
     private static Stage StageOf(ArenaView view, List<KeyValuePair<string, Actor>> offers)
     {
-        if (offers.Count == 0 && view.Phase == ArenaPhase.Ready) return Stage.Ready;
+        if (offers.Count == 0 && view.Phase == ArenaPhase.Ready) return mode.Value == DraftAdviceMode.Off ? Stage.None : Stage.Ready;
         if (view.Phase == ArenaPhase.Drafting)
             return AllOffered(view, offers) || (stage == Stage.Cards || stage == Stage.Heroes) && Time.realtimeSinceStartup < lastOffer + NextOfferSeconds ? Stage.Cards : Stage.None;
         // A hero in close-up is not on offer: the stage stays.
@@ -257,10 +283,13 @@ internal static class NativeDraftAssistant
         data = next == Stage.Cards || next == Stage.Ready ? Values(view.Mode, view.HeroCardId) : null;
         heroes = next == Stage.Heroes ? view.HeroOffers.Select(id => Values(view.Mode, id)?.ClassWins).ToArray() : new double?[0];
         stage = data != null || heroes.Any(wins => wins != null) ? next : Stage.None;
-        advice = stage == Stage.Cards && AllOffered(view, offers) ? data.Advise(view.Deck, view.Offers) : Array.Empty<CardAdvice>();
+        unrated = next != Stage.None && stage == Stage.None;
+        bool rates = (readFor = mode == null ? DraftAdviceMode.Off : mode.Value) != DraftAdviceMode.Off;
+        advice = rates && stage == Stage.Cards && AllOffered(view, offers) ? data.Advise(view.Deck, view.Offers) : Array.Empty<CardAdvice>();
         partners = advice.Count == 0 ? new IReadOnlyList<string>[0] : view.Offers.Select(id => data.Partners(id, view.Deck)).ToArray();
-        classWins = data?.ClassWins; curve = data?.Curve(view.Deck) * 100;
-        review = data?.Review(view.Deck);
+        classWins = data?.ClassWins;
+        curve = rates ? data?.Curve(view.Deck) * 100 : null;
+        review = rates ? data?.Review(view.Deck) : null;
         deck = data == null ? Array.Empty<string>() : view.Deck;
     }
 
@@ -295,8 +324,14 @@ internal static class NativeDraftAssistant
         {
             menuAsked = true;
             var asked = title;
-            NativeDraftRatingsMenu.Load(display, title, mode.Value, Choose, made => { if (asked == title && !failed) menu = made; else made.Destroy(); }, NoMenu);
+            NativeDraftRatingsMenu.Load(display, title, mode.Value, Choose, OpenHelp, made => { if (asked == title && !failed) menu = made; else made.Destroy(); }, NoMenu);
         }
+    }
+
+    private static void OpenHelp()
+    {
+        try { help?.Close(); help = new NativeDraftHelp(display, Wreath); }
+        catch (Exception error) { help = null; NoMenu(error); }
     }
 
     private static void NoMenu(Exception error) => log?.LogWarning("DRAFT_ASSISTANT menu unavailable: " + error.Message);
@@ -313,7 +348,7 @@ internal static class NativeDraftAssistant
     private static void Draw(List<KeyValuePair<string, Actor>> offers, DraftAdviceMode when)
     {
         var used = new HashSet<string>(StringComparer.Ordinal);
-        if (stage == Stage.Heroes) RateHeroes(DraftAdviceText.RatesCards(when));
+        if (stage == Stage.Heroes) RateHeroes(when);
         if (stage == Stage.Cards && (when == DraftAdviceMode.Always || when == DraftAdviceMode.AfterPick))
             foreach (var card in advice.Where(card => card.Slot < offers.Count))
             {
@@ -326,28 +361,30 @@ internal static class NativeDraftAssistant
                     hidden ? "?" : DraftAdviceText.Score(card), hidden ? 0 : card.Tier, "", NativeDraftFlag.OnWood, !hidden && card.Rank == 1);
                 flag.Explain(CardNote * size, () => hidden ? DraftAdviceText.HiddenTitle : DraftAdviceText.Headline(card), () => DraftAdviceText.Meaning(card, hidden), body.min.z);
             }
-        if (stage == Stage.Cards) RateClass(DraftAdviceText.RatesCards(when));
+        if (stage == Stage.Cards) RateClass(DraftAdviceText.RatesCards(when), when != DraftAdviceMode.Hover);
         if ((stage == Stage.Cards || stage == Stage.Ready) && DraftAdviceText.RatesDeck(when, stage == Stage.Ready)) DrawDeck(used, when);
-        if (stage != Stage.Cards || !used.Contains("curve")) marks?.Hide();
+        if (!used.Contains("marks")) marks?.Hide();
         foreach (var flag in flags) if (!used.Contains(flag.Key)) flag.Value.Hide();
     }
 
-    // The banner under each hero shows the class's win rate instead of the class name.
-    private static void RateHeroes(bool show)
+    // The banner under each hero shows the class's win rate instead of the class name; On Hover only while the pointer is on the
+    // hero, and After Pick not at all: then it waits for the portrait (RateClass).
+    private static void RateHeroes(DraftAdviceMode when)
     {
-        if (!show)
-        {
-            foreach (var restore in rated.Values) restore();
-            rated.Clear();
-            return;
-        }
         if (!(Labels.GetValue(display) is List<HeroLabel> labels)) return;
-        foreach (var label in labels.Where(label => label != null && !rated.ContainsKey(label)))
+        foreach (var label in labels.Where(label => label != null))
         {
             // The client adds its banners as they load, not in the order of the heroes.
             int slot = display.m_heroLabelBones.IndexOf(label.transform.parent);
-            if (slot >= 0 && slot < heroes.Length && heroes[slot] is double wins
-                && NativeDraftFlag.Rate(label, DraftAdviceText.Number(wins), Tier(wins, ClassSteps)) is Action restore) rated.Add(label, restore);
+            bool show = when == DraftAdviceMode.Always || when == DraftAdviceMode.Hover && slot == heroPointed;
+            if (rated.TryGetValue(label, out var restore))
+            {
+                if (show) continue;
+                restore();
+                rated.Remove(label);
+            }
+            else if (show && slot >= 0 && slot < heroes.Length && heroes[slot] is double wins
+                && NativeDraftFlag.Rate(label, DraftAdviceText.Number(wins), Tier(wins, ClassSteps)) is Action undo) rated.Add(label, undo);
         }
     }
 
@@ -358,12 +395,16 @@ internal static class NativeDraftAssistant
         // The screen between matches waits beside the landing page until it slides in.
         if (title == null || ready && Mathf.Abs(title.transform.position.x) > OffScreen) return;
         Vector3 plate = !ready && menu != null ? menu.Plate : title.transform.position;
-        if (review?.Wins is double wins)
+        // The first cards say too little about a deck or a curve.
+        bool enough = deck.Count >= DraftAdviceText.Enough;
+        if (enough && review?.Beats is double beats)
         {
             Flag(used, "deck").Wear(Wreath, WreathWidth);
             Vector3 beside = ready ? (Phone ? PhoneReady : DesktopReady) : (Phone ? PhoneTitle : DesktopTitle);
-            Flag(used, "deck", plate + beside, Phone && !ready ? PhoneDeck : 1, wins, LocalUiText.Get("arena.draft.deck", "Deck"), NativeDraftFlag.OnWood)
-                .Explain(Phone ? PhoneDeckNote : DeckNote, () => DraftAdviceText.DeckTitle(review), () => DraftAdviceText.DeckMeaning + "\n" + DraftAdviceText.Deck(review, deck.Count, Name));
+            Flag(used, "deck", plate + beside, !Phone ? 1 : ready ? PhoneReadyDeck : PhoneDeck, beats * 100, LocalUiText.Get("arena.draft.deck", "Deck"),
+                Phone && ready ? NativeDraftFlag.OnMarble : NativeDraftFlag.OnWood)
+                .Explain(!Phone ? DeckNote : ready ? PhoneReadyNote : PhoneDeckNote,
+                    () => DraftAdviceText.DeckTitle(review), () => DraftAdviceText.DeckMeaning + "\n" + DraftAdviceText.Deck(review, Name));
         }
         if (!DraftAdviceText.RatesCards(when)) return;
         // The mana curve on the screen: the phone's is in the deck view that slides over the cards.
@@ -376,21 +417,23 @@ internal static class NativeDraftAssistant
         {
             if (!ready && data?.UsualCosts != null)
             {
+                used.Add("marks");
                 if (marks == null) marks = new NativeDraftMarks(display);
                 marks.Show(bars, data.UsualCosts, (Phone ? TrayMarksNote : MarksNote) * (bars[0].bounds.size.z / BarsHeight));
             }
+            if (!enough) return;
             Bounds first = bars[0].bounds;
             float size = first.size.z / BarsHeight;
-            // The phone's deck view has no room beside the bars, nor for a word: the flag goes above their middle.
+            // Small, in the corner between the last bar and the edge of the box around the bars. In the phone's deck view it takes the place of the
+            // rivet in that corner.
             bool tray = Phone && !ready;
             float right = bars[bars.Count - 1].bounds.max.x;
-            var corner = new Vector3(tray ? (first.min.x + right) / 2 : right, first.max.y + 1, first.max.z);
-            Flag(used, "curve").Wear(Crystal, CrystalWidth);
-            Vector3 beside = tray ? TrayCurve : Phone ? PhoneCurve : BesideCurve;
-            string word = tray ? "" : LocalUiText.Get("arena.draft.curve", "Curve");
-            Flag(used, "curve", corner + beside * size, Phone ? size * PhoneCurveSize : size, share, word, NativeDraftFlag.OnMarble)
-                .Explain((tray ? TrayNote : CurveNote) * size, () => DraftAdviceText.CurveTitle(share),
-                    () => DraftAdviceText.CurveMeaning + "\n" + DraftAdviceText.Curve(review, share, deck.Count, ready));
+            var corner = new Vector3(right, first.max.y + 1, first.max.z);
+            string key = tray ? "curve-tray" : "curve";
+            Flag(used, key).Wear(Crystal, CrystalWidth, CrystalDigits);
+            Flag(used, key, corner + (tray ? TrayCorner : CurveCorner) * size, size * (tray ? TrayCrystal : CrystalSize), share, "", NativeDraftFlag.OnMarble)
+                .Explain((tray ? TrayNote : Phone ? PhoneReadyNote : CurveNote) * size, () => DraftAdviceText.CurveTitle(share),
+                    () => DraftAdviceText.CurveMeaning + "\n" + DraftAdviceText.Curve(review, share, ready));
         }
     }
 
@@ -403,7 +446,8 @@ internal static class NativeDraftAssistant
         : display.GetComponentsInChildren<Transform>(true).FirstOrDefault(part => part.name == "Arena_HeroPowerPuckDisplay" && part.parent.name == "ViewDeckTray");
 
     // The class name on the portrait: "MAGE (57)". The client writes the bare name again for every new hero.
-    private static void RateClass(bool show)
+    // number: false when it shows only in the tooltip.
+    private static void RateClass(bool show, bool number = true)
     {
         if (display == null) return;
         if (classLabel == null) classLabel = Portrait()?.GetComponentsInChildren(ProfileFormKit.TextType, true).FirstOrDefault(text => text.name == "ClassLabel");
@@ -411,7 +455,7 @@ internal static class NativeDraftAssistant
         string words = ProfileFormKit.TextOf(classLabel);
         if (string.IsNullOrEmpty(words)) return;
         int at = words.LastIndexOf(" (", StringComparison.Ordinal);
-        string name = at < 0 ? words : words.Substring(0, at), wanted = show && classWins is double wins ? name + " (" + DraftAdviceText.Number(wins) + ")" : name;
+        string name = at < 0 ? words : words.Substring(0, at), wanted = show && number && classWins is double wins ? name + " (" + DraftAdviceText.Number(wins) + ")" : name;
         if (words != wanted) ProfileFormKit.SetText(classLabel, wanted);
         var drawn = classLabel.GetComponentsInChildren<MeshRenderer>(false).FirstOrDefault(part => part.bounds.size.x > 0);
         if (!show || drawn == null || !(classWins is double rate)) { classNote?.Hide(); return; }
@@ -452,6 +496,7 @@ internal static class NativeDraftAssistant
 
     // ---- The hovered card.
 
+    // The client is about to explain the keywords of this card.
     private static void ExplainHovered(TooltipPanelManager __instance)
     {
         if (failed || stage != Stage.Cards || display == null || mode.Value != DraftAdviceMode.Always && mode.Value != DraftAdviceMode.Hover) return;
@@ -465,15 +510,52 @@ internal static class NativeDraftAssistant
             if (card == null) return;
             Light(partners[slot]);
             string body = DraftAdviceText.Body(card, partners[slot], Name);
-            // The flag already shows the rating: a panel only when there is more to say.
-            if (body.Length > 0 || mode.Value == DraftAdviceMode.Hover) AddTooltip.Invoke(__instance, new object[] { DraftAdviceText.Headline(card), body });
+            // The phone has no room to push the keywords down: there the rating goes to the other side of the card. The client puts the
+            // keywords at the right of a card, and at the left of the last one.
+            if (Phone) ShowBeside((Actor)hovered, slot == advice.Count - 1, DraftAdviceText.Headline(card), body);
+            else AddTooltip.Invoke(__instance, new object[] { DraftAdviceText.Headline(card), body });
         }
         catch (Exception error) { Fail(error); }
     }
 
-    // A drafted card under the pointer lights its partners too.
-    private static void Listen()
+    // On the phone: a rating beside a card, at its left or right.
+    private static void ShowBeside(Actor card, bool right, string title, string text)
     {
+        CloseBeside();
+        int layer = card.gameObject.layer;
+        beside = NativeDraftNote.Panel(title, text, layer);
+        var camera = Camera.allCameras.FirstOrDefault(eye => (eye.cullingMask & 1 << layer) != 0);
+        if (beside == null || camera == null) { CloseBeside(); return; }
+        beside.SetScale(TooltipPanel.FORGE_SCALE * BesideScale);
+        Bounds body = card.GetMeshRenderer().bounds, shown = NativeDraftNote.Shown(beside);
+        float left = right ? body.max.x + BesideGap : body.min.x - BesideGap - shown.size.x;
+        beside.transform.position += new Vector3(left, body.max.y + 1, body.max.z - body.size.z * BesideDrop) - new Vector3(shown.min.x, shown.min.y, shown.max.z);
+        // Rather over the edge of its card than off the screen. On a wider screen the client covers what is outside 16:9.
+        shown = NativeDraftNote.Shown(beside);
+        float from = camera.WorldToScreenPoint(shown.min).x, to = camera.WorldToScreenPoint(shown.max).x;
+        float wall = Mathf.Max(0, (camera.pixelWidth - camera.pixelHeight * 16f / 9) / 2);
+        float over = Mathf.Max(wall - from, to - camera.pixelWidth + wall, 0) * shown.size.x / (to - from);
+        beside.transform.position += new Vector3(right ? -over : over, 0, 0);
+    }
+
+    private static void CloseBeside()
+    {
+        if (beside != null) UnityEngine.Object.Destroy(beside.gameObject);
+        beside = null;
+    }
+
+    // A drafted card under the pointer lights its partners too, and a hero shows its rating.
+    private static void Listen(List<KeyValuePair<string, Actor>> offers)
+    {
+        if (stage == Stage.Heroes)
+            for (int i = 0; i < offers.Count; i++)
+            {
+                int slot = i;
+                var hero = offers[i].Value.GetCollider().GetComponentInParent<PegUIElement>();
+                if (hero == null || !heroesHeard.Add(hero)) continue;
+                hero.AddEventListener(UIEventType.ROLLOVER, _ => PointHero(slot));
+                hero.AddEventListener(UIEventType.ROLLOUT, _ => PointHero(-1));
+            }
         if (data == null) return;
         foreach (var tray in display.m_draftDeckTrays)
         {
@@ -482,6 +564,12 @@ internal static class NativeDraftAssistant
             cards.RegisterCardTileOverListener(ExplainDrafted);
             cards.RegisterCardTileOutListener(_ => StopExplaining());
         }
+    }
+
+    private static void PointHero(int slot)
+    {
+        heroPointed = slot;
+        nextDraw = 0;
     }
 
     private static void ExplainDrafted(DeckTrayDeckTileVisual tile)
@@ -497,8 +585,8 @@ internal static class NativeDraftAssistant
 
     private static void StopExplaining()
     {
-        if (failed || lit.Count == 0) return;
-        try { Light(Array.Empty<string>()); }
+        if (failed || lit.Count == 0 && beside == null) return;
+        try { CloseBeside(); Light(Array.Empty<string>()); }
         catch (Exception error) { Fail(error); }
     }
 
