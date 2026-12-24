@@ -1217,10 +1217,22 @@ namespace SabberStoneCore.Kettle
 
 		public PowerHistory() { }
 
+        internal bool Enabled => _enabled;
+        // Packet-free forks (Enabled false) skip Add, so entities report what Add would have observed: a card leaving the hand.
+        internal void ObserveZoneChange(int entityId, int zone)
+        {
+            if (zone != (int)Zone.HAND && (_publicHandReveals == null || _publicHandReveals.Count != 0)) PublicHandReveals.Remove(entityId);
+        }
+
         internal PowerHistory(bool enabled, PowerHistory source)
         {
             _enabled = enabled;
-            if (source != null) _publicHandReveals = new Dictionary<int, PowerHistoryEntity>(source.PublicHandReveals);
+            // Public observations follow every fork, packet output or not (see PublicHandReveals).
+            if (source != null)
+            {
+                var reveals = source.PublicHandReveals;
+                if (reveals.Count != 0) _publicHandReveals = new Dictionary<int, PowerHistoryEntity>(reveals);
+            }
             if (!enabled || source == null) return;
             // Exact clones start a fresh log but retain the suspended activation's history context.
             foreach (var frame in source._blocks.Reverse())

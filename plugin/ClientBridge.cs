@@ -776,6 +776,7 @@ internal static partial class ClientBridge
     // The client-side wiring every staged match gets: NPC pacing, choice presentation and trace sinks.
     private static void WireNativeMatch()
     {
+        match.BackgroundNpc = true;
         match.NativeNpcIdle = NpcClientIdle;
         match.NativeNpcTurnSynchronized = NpcTimerSynchronized;
         match.NativeNpcBusyReason = NpcClientBusyReason;

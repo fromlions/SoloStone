@@ -33,6 +33,13 @@ public sealed class NodeScheduler
 
     public void DiscardJobs() { jobs.Clear(); }
 
+    // Debit steps already executed by an off-thread worker against this turn's shared allocation.
+    internal void Consume(int count)
+    {
+        if (count <= 0) return;
+        Nodes = Math.Min(Budget, Nodes + count);
+    }
+
     // Done means completion or cap hit; IsBudgetExhausted distinguishes them.
     public NodeStepResult Step(int maxNodes)
     {

@@ -405,6 +405,7 @@ public sealed class GoldenDecisionJob : IGoldenDecisionJob, INpcThinkingCandidat
             if (cap <= (minimum?.Nodes ?? 0)) { Greedy(); return; }
             int allowance = Math.Min(GoldenAblation.PlanNodesOverride > 0 ? GoldenAblation.PlanNodesOverride : pilot.Profile.Budget.PlanNodes, cap - (minimum?.Nodes ?? 0));
             int live = livePlanCap?.Invoke() ?? -1;
+            if (live == NpcTurnRunner.DeferPlanCap) { nodes--; return; }
             if (live >= 0) allowance = Math.Max(1, Math.Min(allowance, live));
             PlanningCap = allowance;
             planner = TurnPlanner.Job(view, pilot.Profile, pilot.Plan, pilot.TurnSeed, allowance, inputs.OpponentPlayed, inputs);

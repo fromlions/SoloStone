@@ -520,6 +520,9 @@ public sealed class NativeMatch
     public Func<EngineGame, string> ReplayFingerprint { get => matchRecorder.ReplayHash; set => matchRecorder.ReplayHash = value ?? MatchRecorder.Fingerprint; }
     public string MatchId { get; set; } = "headless";
     public bool SynchronousNpc { get; set; }
+    // Live client matches (ClientBridge) run NPC search on a background worker thread via BackgroundDecisionJob.
+    // Headless harnesses leave this false so synthetic clocks and direct GoldenDecisionJob probes stay deterministic.
+    internal bool BackgroundNpc { get; set; }
     internal Func<double> NpcClock { get; set; } = () => MonotonicMilliseconds;
     internal Func<bool> NativeNpcIdle { get; set; }
     // Diagnostic only: which native condition kept the board busy when an NPC idle wait hit its guard.
@@ -2935,10 +2938,13 @@ public sealed class NativeMatch
         var view = options?.FairViewFactory == null
             ? FairBotState.Create(Game, BotPlayerId, context.ArtificialSeed, opponentDeck.Style)
             : options.FairViewFactory(Game, BotPlayerId, context.ArtificialSeed, BossDeck ? DeckStyle.Value : opponentDeck.Style);
-        view.FaultReporter = line => BotTrace?.Invoke(line);
+        Action<string> faultReporter = line => BotTrace?.Invoke(line);
+        view.FaultReporter = faultReporter;
         var publicContext = new GoldenContext(context.Turn, context.DecisionIndex, context.ArtificialSeed,
             context.NpcProfile, (npcPilot as IGoldenPilotHost)?.PublicInputs);
-        return ((IFrameSlicedGoldenPilot)npcPilot).Begin(view, publicContext);
+        var job = ((IFrameSlicedGoldenPilot)npcPilot).Begin(view, publicContext);
+        return job is ReadyNpcDecision ? job
+            : BackgroundDecisionJob.WrapIfEligible(job, SynchronousNpc, BackgroundNpc, r => view.FaultReporter = r, faultReporter);
     }
 
     private GoldenDecision NpcFallback(string reason)

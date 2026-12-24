@@ -476,6 +476,7 @@ namespace SabberStoneCore.Model
 
 			if (history || game.History)
 			{
+				// The source is passed even without packet output: public hand observations follow every fork.
 				PowerHistory = new PowerHistory(history, game.PowerHistory);
 				EntityChoicesMap = new Dictionary<int, PowerEntityChoices>();
 				AllOptionsMap = new Dictionary<int, PowerAllOptions>();
@@ -568,7 +569,7 @@ namespace SabberStoneCore.Model
 
 		private void RestoreCloneSubscriptions(Game source)
 		{
-			var copies = new Dictionary<object, object>();
+			var copies = new Dictionary<object, object>(source.Auras.Count + source.Triggers.Count + 8);
 			void Map(object original, object copy)
 			{
 				if (original == null || copy == null) return;

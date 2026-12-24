@@ -204,7 +204,7 @@ namespace SabberStoneCore.Model.Entities
 				// 1000 plus the few higher ones the client reads. Other controller tags, including all engine-private
 				// state stored here, must not be published. 4806 is the Silver Hand Recruit health bonus (MEND_801)
 				// that the client's card-text builder reads.
-				if (_history && ((int)t < 1000 || t == Actions.HeraldRules.Progress || t == Actions.HeraldRules.Profile || t == GameTag.IMBUE ||
+				if (_history && Game.PowerHistory != null && Game.PowerHistory.Enabled && ((int)t < 1000 || t == Actions.HeraldRules.Progress || t == Actions.HeraldRules.Profile || t == GameTag.IMBUE ||
 					t == GameTag.CORPSES || t == GameTag.CORPSES_SPENT_THIS_GAME || t == (GameTag)4806 || t == Actions.BasicHeroPowerRules.SecondaryEntity ||
 					t == GameTag.PROXY_GALAKROND || t == GameTag.NUM_HERO_POWER_DAMAGE_THIS_GAME))
 					if (value + ControllerAuraEffects[t] != this[t])
@@ -290,7 +290,9 @@ namespace SabberStoneCore.Model.Entities
             PendingQuestRewards = new Queue<(string, int)>(controller.PendingQuestRewards);
 			DiscardedEntities = new List<int>(controller.DiscardedEntities);
 			CardsPlayedThisTurn = new List<Card>(controller.CardsPlayedThisTurn);
-			_cardsPlayedPreviousTurn = (Card[])controller._cardsPlayedPreviousTurn.Clone();
+			_cardsPlayedPreviousTurn = controller._cardsPlayedPreviousTurn.Length == 0
+				? Array.Empty<Card>()
+				: (Card[])controller._cardsPlayedPreviousTurn.Clone();
 
 			// Cloning applied enchantments.
 			{

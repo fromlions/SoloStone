@@ -137,15 +137,18 @@ namespace SabberStoneCore.Actions
                 }
             }
             // Explicit old-only zeros belong to this opt-in transform, not unrelated legacy changes.
-            if (c.Game.History)
+            if (c.Game.History && c.Game.PowerHistory?.Enabled == true)
             {
-                var change = c.Game.PowerHistory.Last.OfType<PowerHistoryChangeEntity>().Last(e => e.Entity.Id == result.Id);
-                foreach (var tag in old.Tags.Keys.Union(target.Tags.Keys)) change.Entity.Tags[tag] = target[tag];
-                change.Entity.Tags[GameTag.TAG_SCRIPT_DATA_NUM_1] = result[GameTag.TAG_SCRIPT_DATA_NUM_1];
-                change.Entity.Tags[GameTag.COST] = result.Cost;
-                if (result is Minion current)
-                { change.Entity.Tags[GameTag.ATK] = current.AttackDamage; change.Entity.Tags[GameTag.HEALTH] = current.BaseHealth; }
-                change.Entity.Tags[GameTag.CARD_ALTERNATE_COST] = (int)CostRules.PaymentKind(result);
+                var change = c.Game.PowerHistory.Last.OfType<PowerHistoryChangeEntity>().LastOrDefault(e => e.Entity.Id == result.Id);
+                if (change != null)
+                {
+                    foreach (var tag in old.Tags.Keys.Union(target.Tags.Keys)) change.Entity.Tags[tag] = target[tag];
+                    change.Entity.Tags[GameTag.TAG_SCRIPT_DATA_NUM_1] = result[GameTag.TAG_SCRIPT_DATA_NUM_1];
+                    change.Entity.Tags[GameTag.COST] = result.Cost;
+                    if (result is Minion current)
+                    { change.Entity.Tags[GameTag.ATK] = current.AttackDamage; change.Entity.Tags[GameTag.HEALTH] = current.BaseHealth; }
+                    change.Entity.Tags[GameTag.CARD_ALTERNATE_COST] = (int)CostRules.PaymentKind(result);
+                }
             }
             CostRules.RefreshHandAuras(c.Game);
             return result;

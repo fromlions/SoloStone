@@ -268,14 +268,18 @@ namespace SabberStoneCore.Model.Entities
                 int previousMinionLimit = megaMinion == null ? 1 : Actions.CombatRules.AttackLimit(megaMinion);
                 int previousAttackLimit = windfuryHero?.AttackLimit ?? 1;
                 // Freeze identity before any hidden-to-public ZONE tag, including direct zone edits.
-                if (_history && t == GameTag.ZONE && this is IPlayable playable
+                bool recordHistory = _history && Game.PowerHistory != null && Game.PowerHistory.Enabled;
+                // Packet-free forks still track public hand observations (PowerHistory.Add does it for recorded ones).
+                bool observeOnly = _history && Game.PowerHistory != null && !Game.PowerHistory.Enabled;
+                if (observeOnly && t == GameTag.ZONE) Game.PowerHistory.ObserveZoneChange(Id, value);
+                if (recordHistory && t == GameTag.ZONE && this is IPlayable playable
                     && (this[t] == (int)Enums.Zone.DECK || this[t] == (int)Enums.Zone.HAND)
                     && (value == (int)Enums.Zone.PLAY || value == (int)Enums.Zone.GRAVEYARD || value == (int)Enums.Zone.REMOVEDFROMGAME)
                     && !(value == (int)Enums.Zone.PLAY && Card.IsSecret && this[GameTag.QUEST] != 1))
                     Game.PowerHistory.Add(PowerHistoryBuilder.ShowEntity(playable));
 				if (_logging)
 					Game.Log(LogLevel.DEBUG, BlockType.TRIGGER, "Entity", !Game.Logging? "":$"{this} set data {t} to {value}");
-				if (_history && ((int)t < 1000 || t == GameTag.TAG_SCRIPT_DATA_NUM_3 || t == GameTag.TAG_SCRIPT_DATA_NUM_4
+				if (recordHistory && ((int)t < 1000 || t == GameTag.TAG_SCRIPT_DATA_NUM_3 || t == GameTag.TAG_SCRIPT_DATA_NUM_4
                     || t == GameTag.TAG_SCRIPT_DATA_NUM_6 || t == Actions.TemporaryRules.Temporary || t == GameTag.DORMANT || t == GameTag.DORMANT_VISUAL || t == GameTag.DORMANT_AWAKENED_THIS_TURN || t == GameTag.REBORN || t == GameTag.HAS_BEEN_REBORN || t == GameTag.SPELLBURST
                     || t == GameTag.REWIND || t == GameTag.USED_REWIND || t == Actions.CombatRules.Tag4128
                     || t == Actions.BonusEffects.Keyword1 || t == Actions.BonusEffects.Keyword2
@@ -292,7 +296,7 @@ namespace SabberStoneCore.Model.Entities
                             this is Weapon && t == GameTag.ATK ? value + (AuraEffects?.ATK ?? 0) : value));
 
 				_data[t] = value;
-                if (_history && t == GameTag.REVEALED && value != 0 && this is IPlayable revealedHand)
+                if ((recordHistory || observeOnly) && t == GameTag.REVEALED && value != 0 && this is IPlayable revealedHand)
                     Game.PowerHistory.RememberRevealedHand(revealedHand);
                 windfuryHero?.UpdateAttackReadinessAfterAttackLimitChange(previousAttackLimit);
                 if (megaMinion != null && megaMinion.NumAttacksThisTurn > 0 && previousMinionLimit != Actions.CombatRules.AttackLimit(megaMinion))

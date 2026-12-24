@@ -338,10 +338,10 @@ internal sealed class FairTags : IReadOnlyDictionary<GameTag, int>
             k[n] = (int)pair.Key; v[n++] = pair.Value;
         }
         if (quest) {
-            foreach (var pair in new[] { (GameTag.QUEST_PROGRESS, progress), (GameTag.QUEST_PROGRESS_TOTAL, total) }) {
-                int at = Array.IndexOf(k, (int)pair.Item1, 0, n);
-                if (at >= 0) v[at] = pair.Item2; else { k[n] = (int)pair.Item1; v[n++] = pair.Item2; }
-            }
+            int pAt = Array.IndexOf(k, (int)GameTag.QUEST_PROGRESS, 0, n);
+            if (pAt >= 0) v[pAt] = progress; else { k[n] = (int)GameTag.QUEST_PROGRESS; v[n++] = progress; }
+            int tAt = Array.IndexOf(k, (int)GameTag.QUEST_PROGRESS_TOTAL, 0, n);
+            if (tAt >= 0) v[tAt] = total; else { k[n] = (int)GameTag.QUEST_PROGRESS_TOTAL; v[n++] = total; }
         }
         Array.Sort(k, v, 0, n);
         keys = k; values = v; Count = n;
@@ -501,17 +501,20 @@ public sealed class FairBotState
     private static readonly GameTag[] DisplayTags = { GameTag.TAG_SCRIPT_DATA_NUM_1, GameTag.TAG_SCRIPT_DATA_NUM_2, (GameTag)2921 }; // 2921 = TAG_SCRIPT_DATA_NUM_6 (absent from the vendor engine DLL)
     internal void ReportFault(SimulationFailureException error) =>
         FaultReporter?.Invoke("simulation-fault action=" + error.Action + " error=" + error.InnerException);
+    private static readonly IReadOnlyDictionary<int, string> EmptyOpaqueRewards = new Dictionary<int, string>();
     private FairBotState InheritReporter(FairBotState state)
     {
         state.FaultReporter = FaultReporter;
         state.discards = discards;
         state.fallbackEvaluator = fallbackEvaluator;
         state.deckRoots = deckRoots;
-        state.opaqueQuestRewards = opaqueQuestRewards.Where(p => state.game.IdEntityDic.TryGetValue(p.Key, out var card)
-            && card.Zone?.Type == EngineZone.HAND).ToDictionary(p => p.Key, p => p.Value);
+        state.opaqueQuestRewards = opaqueQuestRewards.Count == 0
+            ? EmptyOpaqueRewards
+            : opaqueQuestRewards.Where(p => state.game.IdEntityDic.TryGetValue(p.Key, out var card)
+                && card.Zone?.Type == EngineZone.HAND).ToDictionary(p => p.Key, p => p.Value);
         return state;
     }
-    private IReadOnlyDictionary<int, string> opaqueQuestRewards = new Dictionary<int, string>();
+    private IReadOnlyDictionary<int, string> opaqueQuestRewards = EmptyOpaqueRewards;
     // own-deck-value: each player's deck slots, by PlayerId, when the root view was built. Reply views keep them across the owner flip.
     private Dictionary<int, HashSet<int>> deckRoots;
     private IStateEvaluator fallbackEvaluator;
@@ -1481,14 +1484,28 @@ public sealed class FairBotState
     private FairBotState WithGame(EngineGame clone)
     {
         if (ownDeckKnowledge.Count == 0) return InheritReporter(new FairBotState(clone, owner, style, null, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots));
-        var known = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var pair in ownDeckKnowledge) known.Add(pair.Key, pair.Value);
         var next = clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2;
-        foreach (var card in Bot.DeckZone.Where(c => !(c is EngineUnknown)))
-            if (known.TryGetValue(card.Card.Id, out int count) && !next.DeckZone.Any(c => c.Id == card.Id))
+        Dictionary<string, int> known = null;
+        foreach (var card in Bot.DeckZone)
+        {
+            if (card is EngineUnknown) continue;
+            if (!ownDeckKnowledge.TryGetValue(card.Card.Id, out int origCount)) continue;
+            bool stillInDeck = false;
+            foreach (var nc in next.DeckZone)
+                if (nc.Id == card.Id) { stillInDeck = true; break; }
+            if (stillInDeck) continue;
+            if (known == null)
+            {
+                known = new Dictionary<string, int>(ownDeckKnowledge.Count, StringComparer.Ordinal);
+                foreach (var pair in ownDeckKnowledge) known.Add(pair.Key, pair.Value);
+            }
+            if (known.TryGetValue(card.Card.Id, out int count))
             { if (count == 1) known.Remove(card.Card.Id); else known[card.Card.Id] = count - 1; }
-        return InheritReporter(new FairBotState(clone, owner, style, null, opponentSecretCount,
-            new ReadOnlyDictionary<string, int>(new SortedDictionary<string, int>(known, StringComparer.Ordinal)), materializeOwnDeckTriggers, opponentSecretSlots));
+        }
+        IReadOnlyDictionary<string, int> nextKnowledge = known == null
+            ? ownDeckKnowledge
+            : new ReadOnlyDictionary<string, int>(new SortedDictionary<string, int>(known, StringComparer.Ordinal));
+        return InheritReporter(new FairBotState(clone, owner, style, null, opponentSecretCount, nextKnowledge, materializeOwnDeckTriggers, opponentSecretSlots));
     }
     private static void Mask(EngineGame game, EngineController player, IPlayable old)
     {
@@ -1594,16 +1611,17 @@ public sealed class FairBotState
     internal bool HasLocationHand => Bot.HandZone.Any(card => card is BoardObject);
     internal bool IsLocation(int id) => game.IdEntityDic.TryGetValue(id, out var entity) && entity is BoardObject;
 #endif
-    public BotAction[] Actions => RewindKeep != null ? new[] { RewindKeep } : CanExpand ? LocalBot.FilterTargets(Bot.Options()).Select(BotAction.From).ToArray() : new BotAction[0];
-    public BotAction[] OrderedActions => RewindKeep != null ? new[] { RewindKeep } : CanExpand ? LocalBot.FilterTargets(Bot.Options()).OrderByDescending(LocalBot.Score)
-        .ThenBy(t => BotAction.From(t).ToString(), StringComparer.Ordinal).Select(BotAction.From).ToArray() : new BotAction[0];
+    private BotAction[] cachedActions, cachedOrderedActions;
+    public BotAction[] Actions => cachedActions ?? (cachedActions = RewindKeep != null ? new[] { RewindKeep } : CanExpand ? LocalBot.FilterTargets(Bot.Options()).Select(BotAction.From).ToArray() : Array.Empty<BotAction>());
+    public BotAction[] OrderedActions => cachedOrderedActions ?? (cachedOrderedActions = RewindKeep != null ? new[] { RewindKeep } : CanExpand ? LocalBot.FilterTargets(Bot.Options()).OrderByDescending(LocalBot.Score)
+        .ThenBy(t => BotAction.From(t).ToString(), StringComparer.Ordinal).Select(BotAction.From).ToArray() : Array.Empty<BotAction>());
     public FairBotState Apply(BotAction action)
     {
 #if ENGINE_SOURCE
         // CloneForSimulation already retained the candidate and removed its transaction/offer.
         if (RewindKeep != null && RewindKeep.Equals(action)) return WithGame(game.CloneExact());
-        // Hand-form upgrades patch their current ChangeEntity packet; capture this action's fair packets, not live history.
-        var clone = game.CloneExact(history: true);
+        // Only record PowerHistory on simulation clones when opaque quest rewards need packet tracking.
+        var clone = game.CloneExact(history: opaqueQuestRewards.Count != 0);
 #else
         var clone = game.Clone(logging:false, resetRandomSeed:false, history:false);
 #endif
@@ -1652,8 +1670,9 @@ public sealed class FairBotState
             }
             result.opaqueQuestRewards = result.opaqueQuestRewards.Where(p => !retired.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
         }
-        clone.PowerHistory.Full.Clear();
-        clone.PowerHistory.Last.Clear();
+        // A source game built without history clones without a PowerHistory: nothing to clear.
+        if (clone.PowerHistory != null && clone.PowerHistory.Full.Count != 0) clone.PowerHistory.Full.Clear();
+        if (clone.PowerHistory != null && clone.PowerHistory.Last.Count != 0) clone.PowerHistory.Last.Clear();
 #endif
         return result;
     }

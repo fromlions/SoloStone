@@ -341,6 +341,8 @@ public sealed class SkilledPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
             && result.Value >= 999000 && result.Value > baseline.Value;
         public GoldenDecision StopValidation()
         {
+            if (IsDone) return Result;
+            if (!Validating) return null;
             var result = (current as INpcPassValidation)?.StopValidation();
             if (ImprovesWithLethal(result)) { Finish(result); return Result; }
             // A completed variant reply still does not certify the pending mistake's loss.
@@ -444,6 +446,7 @@ public sealed class SkilledPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
         private bool StartProbe()
         {
             int live = planCap?.Invoke() ?? -1;
+            if (live == NpcTurnRunner.DeferPlanCap) return true;
             int cap = Math.Min(primary.Profile.Budget.PlanNodes / 4, live < 0 ? int.MaxValue : live);
             if (cap < MinProbeNodes || primary.RemainingNodes < 3 * cap) return false;
             var inputs = context.PublicInputs ?? owner.PublicInputs;
