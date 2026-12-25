@@ -13,7 +13,7 @@ internal sealed class NativeDraftRatingsMenu
     private static readonly Layout Desktop = new Layout {
         ArrowRight = 7.6f, ArrowDown = -.23f, ArrowWidth = 2.35f, PressWidth = 17f, PressHeight = 2f, ListWidth = 13f, ListDrop = 2.05f, HelpWidth = 1.9f };
     private static readonly Layout Phone = new Layout {
-        ArrowRight = 9.6f, ArrowDown = -.25f, ArrowWidth = 3.1f, PressWidth = 23f, PressHeight = 3f, ListWidth = 19.5f, ListDrop = 2.4f, WordsRight = -1.1f, HelpWidth = 2.9f };
+        ArrowRight = 9.6f, ArrowDown = -.25f, ArrowWidth = 3.1f, PressWidth = 23f, PressHeight = 3f, ListWidth = 27f, ListDrop = 2.4f, WordsRight = -1.1f, HelpWidth = 4f };
     private const float Lift = 1f;
     // The list's border, against its width.
     private const float Border = .065f;
