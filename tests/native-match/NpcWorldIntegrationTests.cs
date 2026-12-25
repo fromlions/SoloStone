@@ -78,7 +78,18 @@ internal static class NpcWorldIntegrationTests
                         && casual.Deck.IsClassic && ranked.Next(request).Deck.Id == npc.Deck.Id, "Classic queues at " + stars);
                 }
             }
+            ClassicStarterRematches(ranked);
             var pick = ranked.Next(new MatchRequest(123, 0, 120, 1500, null, null));
+            foreach (bool enabled in new[] { true, false })
+            {
+                LocalDecks.ConfigureClassicLoaners(enabled);
+                NpcWorldRuntime.Begin(pick);
+                try {
+                    var candidates = DeckInference.Candidates().ToDictionary(d => d.Id);
+                    Check(LocalDecks.ClassicStarters.All(d => candidates[d.Id].Cards.SequenceEqual(d.CardIds)),
+                        "Classic inference follows the active starter lists after world installation");
+                } finally { NpcWorldRuntime.End(); }
+            }
             NpcWorldRuntime.Begin(pick);
             var opponent = LocalDecks.Get(pick.Deck.Id);
             Check(opponent.IsClassic && DeckInference.Candidates().All(d => d.Cards.All(LocalDecks.IsLegalClassicCard))
@@ -94,6 +105,38 @@ internal static class NpcWorldIntegrationTests
                 "Standard candidate population and class prior restored");
             Console.WriteLine("PASS Classic NPC queues, including GoldenPilot and skill decoration for all 200 Classic Arena drafts");
         } finally { NpcWorldRuntime.Uninstall(); }
+    }
+
+    private static void ClassicStarterRematches(LadderMatchmaker ranked)
+    {
+        var temp = Directory.CreateTempSubdirectory("classic-rematch-");
+        try
+        {
+            foreach (bool budget in new[] { false, true })
+            {
+                LocalDecks.ConfigureClassicLoaners(budget);
+                var deck = LocalDecks.ClassicStarters.First(d => d.Id == "classic-mage");
+                using var profile = new LocalProfile(Path.Combine(temp.FullName, budget + ".xml"));
+                var npc = ranked.World.All.First(n => n.DeckIds.Count > 0
+                    && ranked.World.Catalogs.Decks.Find(n.DeckIds[0])?.Admitted == true
+                    && ranked.World.Catalogs.Decks.Find(n.DeckIds[0]).Tags.Allows(LadderBand.Bronze)
+                    && n.HomeRating > profile.ClassicLadder.Rating + 150 && n.HomeRating < profile.ClassicLadder.Rating + 400);
+                Check(profile.PlayedDeckChange(new LocalMatchRecord { Deck = deck.Id }) == "played deck not recorded",
+                    "Classic rematch needs a recorded list");
+                var context = profile.AchievementContextFor(deck, false, npc.Id, npc.HomeRating, "Bronze");
+                var record = profile.BeginLaunch(deck.Id, npc.DeckIds[0], 6, npc.Id, npc.DeckIds[0], npc.HomeRating,
+                    context, CasualRules.ClassicRanked, _ => { });
+                profile.MarkStarted(record.Id);
+                profile.RecoverInterrupted();
+                Check(LocalRematch.Encounter(profile, ranked, deck.Id, out string refusal) != null,
+                    "unchanged Classic starter rematches: " + refusal);
+                LocalDecks.ConfigureClassicLoaners(!budget);
+                Check(LocalRematch.Encounter(profile, ranked, deck.Id, out refusal) == null
+                    && refusal == "deck changed since the match", "changed Classic starter refused: " + refusal);
+            }
+            Console.WriteLine("PASS Classic rematch checks both starter lists");
+        }
+        finally { LocalDecks.ConfigureClassicLoaners(false); temp.Delete(true); }
     }
 
     private static NpcWorld Generate()

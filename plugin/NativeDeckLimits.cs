@@ -50,7 +50,8 @@ internal static partial class NativeUIProbe
         var site = DeckLimitSites.Single(row => row.Iterator
             ? __originalMethod.DeclaringType?.DeclaringType == row.Type && __originalMethod.DeclaringType.Name.Contains("<" + row.Method + ">")
             : __originalMethod.DeclaringType == row.Type && __originalMethod.Name == row.Method);
-        MethodInfo slots = Required(typeof(NativeUIProbe), nameof(DeckTraySlots));
+        MethodInfo slots = Required(typeof(NativeUIProbe), site.Type == typeof(CollectionDeckTray)
+            ? nameof(DisplayedDeckLimit) : nameof(DeckTraySlots));
         var found = new List<int>();
         for (int i = 0; i < code.Count; i++)
         {

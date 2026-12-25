@@ -20,6 +20,7 @@
     <Content Include="fixtures/**" Link="fixtures/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../plugin/client-bindings.txt" LogicalName="client-bindings.txt" />
     <EmbeddedResource Include="../../plugin/classic-bindings.txt" LogicalName="classic-bindings.txt" />
+    <EmbeddedResource Include="../../plugin/loaner-bindings.txt" LogicalName="loaner-bindings.txt" />
     <Compile Include="../SoloStone.Launcher/ClientBindingMetadata.cs" Link="ClientBindingMetadata.cs" />
     <Compile Include="../SoloStone.Launcher/ReleaseBindingCheck.cs" Link="ReleaseBindingCheck.cs" />
     <EmbeddedResource Include="$(TestedClientFile)" LogicalName="tested-client.json" />
@@ -29,6 +30,7 @@
     <Content Include="../../plugin/NativeResultsUI.cs" Link="plugin-source/NativeResultsUI.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../plugin/client-bindings.txt" Link="plugin-source/client-bindings.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../plugin/classic-bindings.txt" Link="plugin-source/classic-bindings.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../plugin/loaner-bindings.txt" Link="plugin-source/loaner-bindings.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../plugin/ClientBridge.cs" Link="plugin-source/ClientBridge.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../plugin/SelectedProfile.cs" Link="plugin-source/SelectedProfile.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../plugin/LocalProfile.cs" Link="plugin-source/LocalProfile.cs" CopyToOutputDirectory="PreserveNewest" />

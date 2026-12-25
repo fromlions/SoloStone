@@ -27,7 +27,7 @@ internal static class NativeClassicRecipes
     private static Dictionary<TAG_CLASS, List<CollectionManager.TemplateDeck>> Load()
     {
         var result = new List<CollectionManager.TemplateDeck>();
-        foreach (var row in GameDbf.DeckTemplate.GetRecords().Where(row => row.ID < NativeShopDecks.FirstId && (int)row.FormatType == (int)FormatType.FT_CLASSIC)
+        foreach (var row in GameDbf.DeckTemplate.GetRecords().Where(row => NativeShopDecks.IsInstalledTemplate(row.ID) && (int)row.FormatType == (int)FormatType.FT_CLASSIC)
             .OrderBy(row => row.SortOrder).ThenBy(row => row.ID))
         {
             var deck = GameDbf.Deck.GetRecord(row.DeckId);

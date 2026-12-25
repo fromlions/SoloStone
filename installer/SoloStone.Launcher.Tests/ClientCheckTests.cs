@@ -181,6 +181,11 @@ static partial class Program
             var fields=line.Split(new[]{'\t'},2);
             return fields.Length==2 && new[]{"mode","decoration","recipes","draft"}.Contains(fields[0]) && shippedRows.Contains(fields[1]);
         }),"each optional binding names a shipped target and a recognized Classic feature");
+        var loanerRows=ClientBindings.ReadRows(File.OpenRead(Path.Combine(AppContext.BaseDirectory,"plugin-source","loaner-bindings.txt")));
+        Check(loanerRows.Length>0 && loanerRows.All(line=> {
+            var fields=line.Split(new[]{'\t'},2);
+            return fields.Length==2 && fields[0]=="loaner" && shippedRows.Contains(fields[1]);
+        }),"each optional loaner-view binding names a shipped target");
         const string classicPicker="M\tAssembly-CSharp\tDeckPickerTrayDisplay\tOnFormatTypePickerPopupEvent\t(System.String)";
         const string sharedPicker="M\tAssembly-CSharp\tOptions\tGetFormatType\t()";
         var disabled=new List<string>();
@@ -193,6 +198,13 @@ static partial class Program
         Check(blockers.Count==0 && disabled.SequenceEqual(new[]{"draft"}),"a missing draft ratings target disables only the ratings");
         blockers=ClientBindings.CheckFeatures(new[]{classicPicker,sharedPicker},absent,classicRows,(feature,reason)=>{});
         Check(blockers.Count==1 && blockers[0].Contains("Options.GetFormatType"),"a missing shared format binding still refuses startup");
+        disabled.Clear();
+        blockers=ClientBindings.CheckFeatures(loanerRows.Select(line=>line.Substring(line.IndexOf('\t')+1)),absent,loanerRows,(feature,reason)=>disabled.Add(feature));
+        Check(blockers.Count==0 && disabled.SequenceEqual(new[]{"loaner"}),"missing optional loaner-view bindings disable only the picker feature");
+        disabled.Clear();
+        blockers=ClientBindings.CheckFeatures(loanerRows.Select(line=>line.Substring(line.IndexOf('\t')+1)).Concat(new[]{sharedPicker}),absent,loanerRows,(feature,reason)=>disabled.Add(feature));
+        Check(blockers.Count==1 && blockers[0].Contains("Options.GetFormatType") && disabled.SequenceEqual(new[]{"loaner"}),
+            "loaner fallback does not make a missing shared format binding optional");
         Check(missing.Count==0,"metadata and reflection spell signatures alike: "+string.Join("; ",missing));
         string own=typeof(BindingFixture<>).Assembly.GetName().Name;
         foreach(var planted in new[]{

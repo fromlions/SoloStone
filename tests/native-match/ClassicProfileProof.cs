@@ -313,8 +313,184 @@ internal static partial class Program
         ClassicJaraxxusHistory();
         NpcWorldIntegrationTests.ClassicQueues();
         ClassicPilotPositions();
+        var basic = LocalDecks.ClassicStarters;
+        LocalDecks.ConfigureClassicLoaners(true);
         var starters = LocalDecks.ClassicStarters;
+        Check(starters.Select(d => (d.Id, d.Hero)).SequenceEqual(basic.Select(d => (d.Id, d.Hero))),
+            "budget loaners retain the Basic slots and heroes");
+        foreach (var starterDeck in starters)
+        {
+            var cards = starterDeck.Build();
+            int legends = cards.Count(c => c.Rarity == Rarity.LEGENDARY);
+            int epics = cards.Count(c => c.Rarity == Rarity.EPIC);
+            Check(cards.Count == 30 && starterDeck.Strategy.Length > 20 && cards.Count(c => c.Rarity == Rarity.FREE) >= 10
+                && ((legends == 1 && epics == 0) || (legends == 0 && epics == 2)),
+                "budget Classic list with one legendary or two epics: " + starterDeck.Id);
+        }
         Check(starters.Count == 9 && starters.Select(d => d.Hero).Distinct().Count() == 9, "nine Classic starters");
+        var keys = starters.Concat(LocalDecks.PlayerCoreStarterDecks).Select(deck => deck.Id).ToArray();
+        var classicSlots = NativeUIProjection.VisibleStarterSlots(keys, Array.Empty<string>(), classic: true);
+        var coreSlots = NativeUIProjection.VisibleStarterSlots(keys, Array.Empty<string>());
+        Check(classicSlots.Select(NativeUIProjection.StarterForSlot).SequenceEqual(starters)
+            && classicSlots.All(slot => NativeUIProjection.StarterForSlot(slot).CardIds.Count == 30)
+            && !classicSlots.Intersect(coreSlots).Any()
+            && NativeUIProjection.VisibleStarterSlots(keys, new[] { starters[0].Id }, classic: true).SequenceEqual(classicSlots.Skip(1)),
+            "Classic loaner page uses nine independent stable slots and honors hidden decks");
+        Console.WriteLine("PASS Classic loaner slots, 30-card lists and hidden starters");
+        foreach (var choice in starters)
+        {
+            string claimPath = Path.Combine(Path.GetDirectoryName(path), choice.Id + "-claim.xml");
+            long id;
+            using (var claim = new LocalProfile(claimPath))
+            {
+                var expected = choice.CardIds.GroupBy(c => c).ToDictionary(g => g.Key,
+                    g => Math.Max(g.Count(), claim.TotalOwnedCount(g.Key)));
+                var copy = claim.ClaimStarter(choice.Id);
+                id = copy.Id;
+                Check(copy.Format == LocalProfile.ClassicFormat && copy.Cards.SequenceEqual(choice.CardIds)
+                    && expected.All(row => claim.TotalOwnedCount(row.Key) == row.Value)
+                    && starters.All(d => claim.IsLoanerHidden(d.Id)) && !claim.StarterGroupClaimed(false),
+                    "Classic claim grants only missing copies: " + choice.Id);
+                var standard = LocalDecks.PlayerCoreStarterDecks[0];
+                var mixed = new[] { NativeUIProjection.DeckId(choice.Id), NativeUIProjection.DeckId(standard.Id), id }.ToList();
+                Check(NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, claim, false)
+                    .SequenceEqual(mixed.Skip(1)), "failed picker preserves Standard and personal decks after Classic claim");
+                Check(NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, claim, true, casual: true)
+                    .SequenceEqual(new[] { id }), "Casual excludes retired Classic and projected Standard");
+                claim.ClaimStarter(standard.Id);
+            }
+            using (var claim = new LocalProfile(claimPath))
+                Check(claim.CustomDeckCount == 2 && claim.IsDeckComplete(id) && claim.StarterGroupClaimed(true)
+                    && claim.StarterGroupClaimed(false), "both editable copies and choices survive restart: " + choice.Id);
+        }
+        Console.WriteLine("PASS independent Classic and Standard claims after restart");
+        using (var casual = new LocalProfile(Path.Combine(Path.GetDirectoryName(path), "casual-claim.xml")))
+        {
+            var core = LocalDecks.PlayerCoreStarterDecks[0];
+            long classicId = NativeUIProjection.DeckId(starters[0].Id);
+            var mixed = new[] { classicId, NativeUIProjection.DeckId(core.Id) }.ToList();
+            Check(NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, true, casual: true)
+                .SequenceEqual(new[] { classicId }), "Casual keeps Classic alongside the Standard picker");
+            Check(!NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, true).Any(),
+                "Collection and ranked pages exclude both starter groups");
+            int switches = 0;
+            NativeUIProjection.RememberPlayMode(casual, true, LocalProfile.StandardFormat, false, () => switches++);
+            NativeUIProjection.RememberPlayMode(casual, false, LocalProfile.WildFormat, false, () => switches++, wasCasual: true);
+            Check(switches == 2, "entering and leaving Casual rebuilds ordinary pages for Classic starters");
+            void LoseClassicPicker(bool coreClaimed)
+            {
+                int reloads = 0;
+                bool restored = false;
+                try
+                {
+                    NativeUIProjection.DisableClassicPicker(true, false, () => restored = true, () => {
+                        Check(restored && NativeUIProjection.IsDisabledFormatMode("CLASSIC"),
+                            "Classic controls disabled before Standard refresh");
+                        reloads++;
+                    });
+                    NativeUIProjection.DisableClassicPicker(true, false, () => restored = false, () => reloads++);
+                    Check(reloads == 1 && restored && NativeUIProjection.HideableLoanerKey(classicId) == starters[0].Id
+                        && NativeUIProjection.DeckId(starters[0].Id) == classicId
+                        && NativeUIProjection.VisibleStarterSlots(keys.Where(key => !casual.RetiredStarter(key)), casual.HiddenLoaners).Any() == !coreClaimed
+                        && !NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, !coreClaimed, casual: true).Contains(classicId),
+                        "picker loss preserves deck identities and refreshes Standard once");
+                }
+                finally { NativeUIProjection.ClassicPickerUnavailable = false; }
+            }
+            LoseClassicPicker(false);
+            foreach (bool ready in new[] { true, false })
+            {
+                try
+                {
+                    var visible = NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, ready, casual: true);
+                    int reloads = 0;
+                    void RefreshCasual()
+                    {
+                        reloads++;
+                        visible = NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, ready, casual: true);
+                    }
+                    void UnexpectedRestore() => throw new Exception("Casual must keep its format");
+                    bool refresh = NativeUIProjection.ClassicInOrdinaryPlay(ready, true);
+                    NativeUIProjection.DisableClassicPicker(false, refresh, UnexpectedRestore, RefreshCasual);
+                    NativeUIProjection.DisableClassicPicker(false, refresh, UnexpectedRestore, RefreshCasual);
+                    Check(reloads == 1 && !visible.Contains(classicId) && visible.Contains(mixed[1]) == !ready,
+                        "losing Classic controls refreshes Casual once and preserves Standard fallback");
+                }
+                finally { NativeUIProjection.ClassicPickerUnavailable = false; }
+            }
+            var playedCore = new LocalMatchRecord { Deck = core.Id };
+            Check(casual.PlayedDeckChange(playedCore) == null && casual.HideLoaner(core.Id)
+                && casual.PlayedDeckChange(playedCore) == "starter unavailable" && casual.RestoreLoaners(),
+                "hidden Standard starters are unavailable for rematch");
+            long personal = casual.ClaimStarter(core.Id).Id;
+            Check(casual.PlayedDeckChange(playedCore) == "starter unavailable",
+                "retired Standard starters are unavailable for rematch");
+            LoseClassicPicker(true);
+            mixed.Add(personal);
+            Check(NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, true)
+                .SequenceEqual(new[] { personal }), "ranked pages keep Classic off the tray after Standard retires");
+            Check(NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, false, casual: true)
+                .SequenceEqual(new[] { classicId, personal }), "Classic remains available after a Standard claim");
+            casual.ClaimStarter(starters[0].Id);
+            Check(NativeUIProjection.FilterOrdinaryStarterDecks(mixed, value => value, casual, false, casual: true)
+                .SequenceEqual(new[] { personal }), "Casual excludes both retired groups");
+        }
+        Console.WriteLine("PASS Casual starter visibility in both claim orders");
+        var sandboxClaim = new ProfileOptions { InfiniteGold = true };
+        string sandboxClaimPath = Path.Combine(Path.GetDirectoryName(path), "sandbox-claims.xml");
+        using (var profile = new LocalProfile(sandboxClaimPath, sandboxClaim))
+        {
+            profile.PersistNewProfile(sandboxClaim);
+            var classicCopy = profile.ClaimStarter(starters[0].Id);
+            Check(profile.IsDeckComplete(classicCopy.Id) && !profile.StarterGroupClaimed(false),
+                "Sandbox Classic claim leaves Standard available");
+            int reloads = 0;
+            NativeUIProjection.RememberPlayMode(profile, false, LocalProfile.ClassicFormat, false, () => reloads++);
+            Check(reloads == 1, "one remaining group still needs fresh Play controls");
+            NativeUIProjection.RememberPlayMode(profile, true, LocalProfile.StandardFormat, true, () => reloads++);
+            NativeUIProjection.RememberPlayMode(profile, false, LocalProfile.StandardFormat, false, () => reloads++, wasCasual: true);
+            Check(reloads == 2, "after a Classic claim only crossing Classic requires a reload");
+            profile.ClaimStarter(LocalDecks.PlayerCoreStarterDecks[0].Id);
+        }
+        using (var profile = new LocalProfile(sandboxClaimPath, sandboxClaim))
+        {
+            Check(profile.CustomDeckCount == 2 && profile.StarterGroupClaimed(true) && profile.StarterGroupClaimed(false),
+                "Sandbox keeps both independent choices after restart");
+            int reloads = 0;
+            NativeUIProjection.RememberPlayMode(profile, false, LocalProfile.ClassicFormat, false, () => reloads++);
+            NativeUIProjection.RememberPlayMode(profile, false, LocalProfile.WildFormat, true, () => reloads++);
+            Check(reloads == 0 && profile.IsWildPreferred, "after both claims, format changes persist without reloading Play");
+        }
+        Console.WriteLine("PASS Sandbox Classic and Standard claims");
+        LocalDecks.ConfigureClassicLoaners(false);
+        Check(ReferenceEquals(basic, LocalDecks.ClassicStarters), "fallback retains the Basic decks");
+        // The original editor proof below builds a personal deck from cards every new save owns.
+        starters = basic;
+        using (var fallbackProfile = new LocalProfile(Path.Combine(Path.GetDirectoryName(path), "basic-fallback.xml")))
+        {
+            var fallbackDecks = new[] { NativeUIProjection.DeckId(basic[0].Id),
+                NativeUIProjection.DeckId(LocalDecks.PlayerCoreStarterDecks[0].Id) }.ToList();
+            Check(NativeUIProjection.FilterOrdinaryStarterDecks(fallbackDecks, value => value, fallbackProfile, true)
+                .SequenceEqual(fallbackDecks.Take(1)), "Classic fallback keeps Basic decks and hides Standard starters");
+            int reloads = 0;
+            fallbackProfile.CommitFailure = phase => { if (phase == "replace") throw new IOException("format write failed"); };
+            bool failed = false;
+            try { NativeUIProjection.RememberPlayMode(fallbackProfile, false, LocalProfile.ClassicFormat, false, () => reloads++); }
+            catch (IOException) { failed = true; }
+            finally { fallbackProfile.CommitFailure = null; }
+            Check(failed && reloads == 1 && !fallbackProfile.IsClassicPreferred, "failed preference still reloads Classic");
+            NativeUIProjection.RememberPlayMode(fallbackProfile, false, LocalProfile.StandardFormat, true, () => reloads++);
+            NativeUIProjection.RememberPlayMode(fallbackProfile, true, LocalProfile.StandardFormat, false, () => reloads++);
+            Check(reloads == 2, "leaving Classic reloads once even when Standard was still remembered");
+            bool refused = false;
+            try { fallbackProfile.ClaimStarter(basic[0].Id); }
+            catch (InvalidOperationException) { refused = true; }
+            Check(refused && !fallbackProfile.StarterGroupClaimed(true) && fallbackProfile.CustomDeckCount == 0,
+                "Basic fallback cannot consume a Classic claim");
+            fallbackProfile.ClaimStarter(LocalDecks.PlayerCoreStarterDecks[0].Id);
+            Check(fallbackProfile.StarterGroupClaimed(false), "Standard claim works during Classic fallback");
+        }
+        Console.WriteLine("PASS Classic fallback and retired groups");
         var classicIds = LocalDecks.ClassicCards.Value.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         Check(LocalDecks.ClassicLedger.Value.Count == classicIds.Count && LocalDecks.ClassicCards.Value.All(card =>
             LocalDecks.ClassicLedger.Value.TryGetValue(card.Id, out var saved) && saved.Rarity == card.Rarity && saved.Class == card.Class),

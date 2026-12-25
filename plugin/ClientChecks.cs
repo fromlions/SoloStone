@@ -18,6 +18,7 @@ internal static class ClientChecks
     internal const int ExitStuck = ExitBlocked;
 #endif
     internal enum Step { Waiting, Passed, Failed, Stuck }
+    internal static bool LoanerBindingsAvailable { get; private set; } = true;
 
     private static string reports, runId;
     private static ManualLogSource log;
@@ -56,13 +57,20 @@ internal static class ClientChecks
             rows = rows.Where(r => !r.Contains("\tUnityTouchScreenService\t") && !r.Contains("\tPowerSource\t")).ToArray();
         var planted = new List<string>();
         ReadPlant(reports, ref planted);
-        var features = ClientBindings.ReadRows(typeof(ClientChecks).Assembly.GetManifestResourceStream("classic-bindings.txt"));
+        var features = ClientBindings.ReadRows(typeof(ClientChecks).Assembly.GetManifestResourceStream("classic-bindings.txt"))
+            .Concat(ClientBindings.ReadRows(typeof(ClientChecks).Assembly.GetManifestResourceStream("loaner-bindings.txt"))).ToArray();
+        LoanerBindingsAvailable = true;
         var missing = ClientBindings.CheckFeatures(rows.Concat(planted), RunningClient(), features, (feature, reason) => {
             if (feature == "recipes") ClassicCompatibility.Recipes = false;
             else if (feature == "decoration") ClassicCompatibility.Decorations = false;
             else if (feature == "draft") ClassicCompatibility.DraftRatings = false;
+            else if (feature == "loaner")
+            {
+                LoanerBindingsAvailable = false;
+                log.LogWarning("CLIENT_CHECK loaner view unavailable: " + reason);
+            }
             else ClassicCompatibility.Disable(reason);
-            log.LogWarning("CLIENT_CHECK Classic " + feature + " unavailable: " + reason);
+            if (feature != "loaner") log.LogWarning("CLIENT_CHECK Classic " + feature + " unavailable: " + reason);
         });
         log.LogInfo("CLIENT_CHECK bindings rows=" + rows.Length + " missing=" + missing.Count);
         if (missing.Count == 0) return null;

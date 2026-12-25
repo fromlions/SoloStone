@@ -1,0 +1,34 @@
+# Only the native starter page depends on these exact manifest rows. Shared targets stay required.
+loaner	F	Assembly-CSharp	CollectionDeck	DeckTemplateId	System.Int32
+loaner	F	Assembly-CSharp	FreeDeckMgr	m_collectionLoanerDecks	*
+loaner	F	Assembly-CSharp	FreeDeckMgr	m_loanerDeckTemplateMap	*
+loaner	F	Assembly-CSharp	GameSaveKeyId	RETURNING_PLAYER_EXPERIENCE	*
+loaner	F	Assembly-CSharp	GameSaveKeySubkeyId	HAS_SEEN_LOANER_DECKS_ON_FIRST_LOGIN_TRIAL_START	*
+loaner	F	Assembly-CSharp	GameSaveKeySubkeyId	LAST_LOANER_DECK_SELECTED_TEMPLATE_ID	*
+loaner	F	Assembly-CSharp	LoanerDeckDetailsController	m_paginationFTUENotification	*
+loaner	F	Assembly-CSharp	LoanerDeckDisplay	m_currentlySelectedDeck	*
+loaner	M	Assembly-CSharp	CollectionDeck	GetClass	TAG_CLASS()
+loaner	M	Assembly-CSharp	DeckPickerTrayDisplay	GetLastChosenDeckId	*
+loaner	M	Assembly-CSharp	DeckPickerTrayDisplay	SetupDeckPages	*
+loaner	M	Assembly-CSharp	DeckTrayDeckListContent	GetActiveDecks	*
+loaner	M	Assembly-CSharp	FreeDeckMgr	Get	FreeDeckMgr()
+loaner	M	Assembly-CSharp	FreeDeckMgr	InitializeLoanerDeckData	*
+loaner	M	Assembly-CSharp	Hearthstone.DataModels.LoanerDecksInfoDataModel	set_RemainingDeckTrialTime	System.Void(System.String)
+loaner	M	Assembly-CSharp	LoanerDeckDetailsController	ShowPaginationFTUENotification	*
+loaner	M	Assembly-CSharp	LoanerDeckDisplay	Awake	*
+loaner	M	Assembly-CSharp	LoanerDeckDisplay	ConfirmDeckSelection	(System.String)
+loaner	M	Assembly-CSharp	LoanerDeckDisplay	ConfirmDeckSelection	*
+loaner	M	Assembly-CSharp	LoanerDeckDisplay	ShowLoanerFTUENotification	*
+loaner	M	Assembly-CSharp	LoanerDeckDisplay	TickDownEligibilityTimer	*
+loaner	M	Assembly-CSharp	LoanerDeckDisplay	get_LoanerDeckInfoDataModel	Hearthstone.DataModels.LoanerDecksInfoDataModel()
+loaner	M	Assembly-CSharp	LoanerDeckSelectButton	OnDeckChoiceButtonClicked	*
+loaner	M	Assembly-CSharp	Network	SendFreeDeckChoice	(System.Int32,System.Boolean)
+loaner	M	Assembly-CSharp	Network	SendFreeDeckChoice	*
+loaner	P	Assembly-CSharp	FreeDeckMgr	Status	*
+loaner	P	Assembly-CSharp	FreeDeckMgr	TrialPeriodEndTime	*
+loaner	T	Assembly-CSharp	FreeDeckMgr		
+loaner	T	Assembly-CSharp	FreeDeckMgr+FreeDeckStatus		
+loaner	T	Assembly-CSharp	Hearthstone.DataModels.LoanerDecksInfoDataModel		
+loaner	T	Assembly-CSharp	LoanerDeckDetailsController		
+loaner	T	Assembly-CSharp	LoanerDeckDisplay		
+loaner	T	Assembly-CSharp	LoanerDeckSelectButton		

@@ -177,10 +177,10 @@ internal static class NativeClassicFormatUi
 
     private static void AddClassicPages(DeckPickerTrayDisplay __instance)
     {
-        if (!NativeUIProbe.IsolatedLaunch || !ClassicCompatibility.Enabled) return;
+        if (!NativeUIProbe.IsolatedLaunch || !ClassicCompatibility.Enabled || NativeUIProjection.ClassicPickerUnavailable) return;
         var pages = (IDictionary)formatConfig.GetValue(__instance);
         if (pages == null || !pages.Contains(VisualsFormatType.VFT_STANDARD)) {
-            ClassicCompatibility.Disable("The deck tray has no compatible format configuration.");
+            NativeFormatLock.DisableClassicPicker("The deck tray has no compatible format configuration.");
             return;
         }
         if (!pages.Contains(VisualsFormatType.VFT_CLASSIC))
@@ -190,7 +190,8 @@ internal static class NativeClassicFormatUi
     private static void Playable(VisualsFormatType __0, ref bool __result)
     {
         if (NativeUIProbe.IsolatedLaunch && __0 == VisualsFormatType.VFT_CLASSIC)
-            __result = IsCollectionScreen ? LocalDecks.ClassicStarters.Count != 0 : NativeFormatLock.ClassicPlayAvailable;
+            __result = IsCollectionScreen ? !NativeUIProjection.ClassicPickerUnavailable && LocalDecks.ClassicStarters.Count != 0
+                : NativeFormatLock.ClassicPlayAvailable;
     }
 
     private static Material LoadMaterial(string reference)
@@ -320,7 +321,7 @@ internal static class NativeClassicFormatUi
         bool ___m_inHeroPicker, ref string __result)
     {
         var picker = ___m_formatTypePickerWidget;
-        if (!NativeUIProbe.IsolatedLaunch || LocalDecks.ClassicStarters.Count == 0 || picker == null) return;
+        if (!NativeUIProbe.IsolatedLaunch || NativeUIProjection.ClassicPickerUnavailable || LocalDecks.ClassicStarters.Count == 0 || picker == null) return;
         if (SceneMgr.Get()?.GetMode() == SceneMgr.Mode.TOURNAMENT)
         {
             if (!NativeFormatLock.ClassicPlayAvailable) return;

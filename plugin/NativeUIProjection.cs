@@ -474,6 +474,73 @@ internal static class NativeUIProjection
         engineEntity = candidate;
         return true;
     }
+
+    // Restoring hidden decks takes effect at the next bootstrap. Use only this session's
+    // projected starters and retain their original slots so template IDs never shift.
+    internal static int[] VisibleStarterSlots(IEnumerable<string> sessionKeys, IEnumerable<string> hidden, bool classic = false)
+    {
+        var visible = new HashSet<string>(VisibleLoanerKeys(sessionKeys, hidden), StringComparer.Ordinal);
+        var starters = classic ? LocalDecks.ClassicStarters : LocalDecks.PlayerCoreStarterDecks;
+        // Synthetic rows survive scene changes. Classic and Core must never reuse a template ID.
+        int offset = classic ? PlayerLoanerCapacity : 0;
+        return Enumerable.Range(0, starters.Count).Where(slot => visible.Contains(starters[slot].Id))
+            .Select(slot => offset + slot).ToArray();
+    }
+
+    internal const int FirstStarterTemplateId = 1790000000;
+
+    // A queued click can outlive Classic support. Reserve its IDs even when no decks are available.
+    internal static bool IsStarterTemplate(int id) => id >= FirstStarterTemplateId
+        && id < FirstStarterTemplateId + PlayerLoanerCapacity + LocalDecks.ClassicHeroes.Count;
+
+    internal static LocalDeck StarterForSlot(int slot)
+    {
+        bool classic = slot >= PlayerLoanerCapacity;
+        var starters = classic ? LocalDecks.ClassicStarters : LocalDecks.PlayerCoreStarterDecks;
+        int index = classic ? slot - PlayerLoanerCapacity : slot;
+        return index >= 0 && index < starters.Count ? starters[index] : null;
+    }
+
+    internal static bool UsePlayLoanerPicker(bool playScreen, bool supportedFormat,
+        bool setupSucceeded) => setupSucceeded && playScreen && supportedFormat;
+
+    // On the format reload, let the client resolve the loaner template or default to page zero.
+    // Leave the saved deck ID intact for normal entry and post-match selection.
+    internal static long InitialPlayDeck(long remembered, bool classicLoaners, bool playReload) =>
+        classicLoaners && playReload ? 0L : remembered;
+
+    // Loaner deckboxes carry DeckTemplateId instead of DeckID, so a remembered starter deck ID
+    // (for example after a restart or resumed results screen) resolves to its projected template ID.
+    internal static int RememberedLoanerTemplateId(long deckId, IEnumerable<KeyValuePair<int, long>> projected)
+    {
+        if (deckId == 0 || projected == null) return 0;
+        foreach (var pair in projected)
+            if (pair.Value == deckId && IsStarterTemplate(pair.Key)) return pair.Key;
+        return 0;
+    }
+
+    internal static bool ClassicInOrdinaryPlay(bool pickerReady, bool casual) =>
+        !pickerReady || casual || !LocalDecks.ClassicLoanersReady;
+
+    // A failed picker returns unclaimed starters to the tray. A permanent choice still applies
+    // to both Play and Collection until the next bootstrap removes those decks from the manager.
+    internal static List<T> FilterOrdinaryStarterDecks<T>(List<T> decks, Func<T, long> deckId,
+        LocalProfile profile, bool pickerReady, bool casual = false, bool collection = false)
+    {
+        if (!pickerReady && !ClassicPickerUnavailable && !profile.StarterGroupClaimed(false) && !profile.StarterGroupClaimed(true)) return decks;
+        return decks.Where(deck => {
+            long id = deckId(deck);
+            if (IsPersonalId(id)) return true;
+            string key = HideableLoanerKey(id);
+            if (key == null) return true;
+            if (profile.RetiredStarter(key)) return false;
+            // Casual accepts Classic decks too, but its native page only projects Standard.
+            bool classic = key.StartsWith(LocalProfile.ClassicStarterLoanerPrefix, StringComparison.Ordinal);
+            if (classic && ClassicPickerUnavailable) return false;
+            return classic && !collection ? ClassicInOrdinaryPlay(pickerReady, casual) : !pickerReady;
+        }).ToList();
+    }
+
     internal static long DeckId(string key)
     {
 #if STANDARD_PROOF
@@ -1180,12 +1247,16 @@ internal static class NativeUIProjection
         "NetCacheFeatures", "NetCacheHeroLevels", "NetCacheBoosters", "NetCacheProfileProgress", "NetCachePlayerRecords",
         "NetCacheMedalInfo", "NetCacheCardBacks", "NetCacheCoins", "NetCacheFavoriteHeroes", "NetCachePets"
     }.Contains(name);
-    internal static bool AllowedPreference(string name) => name == "COLLECTION_MANAGER" || name == "PLAYER_FLAGS" || name == "GAME_MODE_SCENE";
+    internal static bool AllowedPreference(string name) => name == "COLLECTION_MANAGER" || name == "PLAYER_FLAGS" || name == "GAME_MODE_SCENE"
+        || name == "RETURNING_PLAYER_EXPERIENCE";
     // The Modes screen remembers the entry last selected and the modes already seen (its "new" banners).
     internal static bool AllowedPreferenceSave(string key, string subkey, long[] values) => key == "COLLECTION_MANAGER"
         || key == "GAME_MODE_SCENE" && (subkey == "GAME_MODE_SCENE_LAST_SELECTED_GAME_MODE" || subkey == "GAME_MODE_SCENE_SEEN_GAME_MODES")
         || key == "PLAYER_FLAGS" && subkey == "PLAYER_FLAGS_HAS_SEEN_MASS_PACK_OPENING_TOOLTIP"
             && values != null && values.Length == 1 && values[0] == 1
+        || key == "RETURNING_PLAYER_EXPERIENCE" && values?.Length == 1
+            && (subkey == "HAS_SEEN_LOANER_DECKS_ON_FIRST_LOGIN_TRIAL_START" && values[0] == 1
+                || subkey == "LAST_LOANER_DECK_SELECTED_TEMPLATE_ID" && values[0] >= 0)
         || key == "PLAYER_FLAGS" && AllowedArenaPreference(subkey, values);
     internal static bool AllowedArenaPreference(string subkey, long[] values) => values != null && values.Length == 1
         && (subkey == "PLAYER_FLAGS_LAST_SEEN_ARENA_SEASON" && values[0] == 1
@@ -1212,10 +1283,38 @@ internal static class NativeUIProjection
         }
         return null;
     }
+    // A broken tray must not invalidate decks already loaded into CollectionManager.
+    internal static bool ClassicPickerUnavailable;
+    internal static void DisableClassicPicker(bool wasClassic, bool refreshTray, Action restore, Action reloadGroup)
+    {
+        if (ClassicPickerUnavailable) return;
+        ClassicPickerUnavailable = true;
+        if (wasClassic) restore();
+        // Casual and fallback trays may already contain Classic starters.
+        if (wasClassic || refreshTray) reloadGroup();
+    }
+
     // Classic requires the installed Classic catalog; Wild requires admitted Wild cards.
     internal static bool IsDisabledFormatMode(string mode) => mode != null && mode != "STANDARD" && mode != "CASUAL"
-        && (mode != "CLASSIC" || LocalDecks.ClassicStarters.Count == 0)
+        && (mode != "CLASSIC" || ClassicPickerUnavailable || LocalDecks.ClassicStarters.Count == 0)
         && (mode != "WILD" || !LocalDecks.WildEnabled);
+    // The tray has already switched. Even if the preference cannot be saved, its buttons must
+    // follow the live format, which may differ from the remembered choice on a fallback client.
+    internal static void RememberPlayMode(LocalProfile profile, bool casual, string format, bool wasClassic,
+        Action reloadGroup, bool wasCasual = false)
+    {
+        try { profile.SetPreferredPlayMode(casual, format); }
+        finally
+        {
+            // Once both pages have retired, the native tray can switch formats in place.
+            bool classicPage = LocalDecks.ClassicLoanersReady && !ClassicPickerUnavailable && !profile.StarterGroupClaimed(true);
+            // Casual also exposes Classic starters on ordinary pages built at scene load.
+            if ((wasClassic != (format == LocalProfile.ClassicFormat) && (!profile.StarterGroupClaimed(false) || classicPage))
+                || (wasCasual != casual && classicPage))
+                reloadGroup();
+        }
+    }
+
     // The native picker's ranked/Casual choice (NativeFormatLock.StandardMode keeps it; boot restores the save's
     // LocalProfile.PrefersCasual). IN_RANKED_PLAY_MODE reads its inverse, so the client renders Casual natively.
     internal static bool CasualPlayMode;

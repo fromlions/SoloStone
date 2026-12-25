@@ -19,6 +19,7 @@
     <Compile Include="../shared/CosmeticsFixture.cs" Link="CosmeticsFixture.cs" /><Compile Include="../shared/StandardDeckFixture.cs" Link="StandardDeckFixture.cs" />
     <Compile Include="../shared/StandardBatchData.cs" Link="StandardBatchData.cs" />
     <Compile Include="../../plugin/LocalProfile.cs" />
+    <Compile Include="../../plugin/NativeDeckCodeProfile.cs" />
     <Compile Include="../../plugin/DeckStats.cs" Link="DeckStats.cs" />
     <Compile Include="../../plugin/LocalDeckRecord.cs" />
     <Compile Include="../../plugin/LocalAchievements.cs" Link="LocalAchievements.cs" />

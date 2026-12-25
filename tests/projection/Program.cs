@@ -746,6 +746,36 @@ Check(!(bool)Call("AllowedCache","NetCacheQuests"),"unknown cache rejected");
 Check((bool)Call("AllowedPreference","COLLECTION_MANAGER"),"collection preference accepted");
 Check(!(bool)Call("AllowedPreference","QUESTS"),"unknown preference rejected");
 Check((bool)Call("AllowedPreference","GAME_MODE_SCENE"),"Modes screen preference accepted");
+Check(NativeUIProjection.InitialPlayDeck(910000010L, true, true) == 0
+    && NativeUIProjection.InitialPlayDeck(910000010L, false, true) == 910000010L
+    && NativeUIProjection.InitialPlayDeck(910000010L, true, false) == 910000010L
+    && NativeUIProjection.InitialPlayDeck(900000215L, false, false) == 900000215L,
+    "only a Play reload with Classic loaners defers owned selection to the loaner page");
+var loanerSlots = new[] {
+    new KeyValuePair<int, long>(NativeUIProjection.FirstStarterTemplateId, 900000215L),
+    new KeyValuePair<int, long>(NativeUIProjection.FirstStarterTemplateId + 11, 900000251L),
+    new KeyValuePair<int, long>(999, 900000299L)
+};
+Check(NativeUIProjection.RememberedLoanerTemplateId(900000215L, loanerSlots) == NativeUIProjection.FirstStarterTemplateId
+    && NativeUIProjection.RememberedLoanerTemplateId(900000251L, loanerSlots) == NativeUIProjection.FirstStarterTemplateId + 11
+    && NativeUIProjection.RememberedLoanerTemplateId(910000010L, loanerSlots) == 0
+    && NativeUIProjection.RememberedLoanerTemplateId(0L, loanerSlots) == 0
+    && NativeUIProjection.RememberedLoanerTemplateId(900000299L, loanerSlots) == 0,
+    "remembered starter deck IDs resolve only to projected starter template IDs");
+const string returning = "RETURNING_PLAYER_EXPERIENCE";
+const string seenLoaners = "HAS_SEEN_LOANER_DECKS_ON_FIRST_LOGIN_TRIAL_START";
+const string lastLoaner = "LAST_LOANER_DECK_SELECTED_TEMPLATE_ID";
+Check(NativeUIProjection.AllowedPreference(returning)
+    && NativeUIProjection.AllowedPreferenceSave(returning, seenLoaners, new long[] { 1 })
+    && NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { 0 })
+    && NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { NativeUIProjection.FirstStarterTemplateId }),
+    "Play can suppress first-login selection reset and cache or clear a selected template");
+Check(!NativeUIProjection.AllowedPreferenceSave(returning, seenLoaners, new long[] { 0 })
+    && !NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { -1 })
+    && !NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { 1, 2 })
+    && !NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, null)
+    && !NativeUIProjection.AllowedPreferenceSave(returning, "OTHER", new long[] { 1 }),
+    "other returning-player preference writes stay denied");
 Check(NativeUIProjection.AllowedPreferenceSave("GAME_MODE_SCENE", "GAME_MODE_SCENE_LAST_SELECTED_GAME_MODE", new long[] { 6 }), "Modes screen remembers its selected entry");
 Check(!NativeUIProjection.AllowedPreferenceSave("GAME_MODE_SCENE", "GAME_MODE_SCENE_UNKNOWN", new long[] { 1 }), "other Modes screen subkeys stay denied");
 Check(NativeUIProjection.AllowedPreferenceSave("PLAYER_FLAGS", "PLAYER_FLAGS_LAST_SEEN_ARENA_SEASON", new long[] { 1 }), "local Arena season preference accepted");

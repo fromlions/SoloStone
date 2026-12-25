@@ -6,6 +6,8 @@ using System.Linq;
 internal static class NativeShopDecks
 {
     internal const int FirstId = 1800000000, LastId = 1820000000;
+    // Both Play and the shop add rows that survive a trip back to Collection.
+    internal static bool IsInstalledTemplate(int id) => id < FirstId && !NativeUIProjection.IsStarterTemplate(id);
     // An offered Recipe lives on its Deck's page; without an offered Deck it keeps its own tile.
     internal static bool PageVariant(LocalShopProduct product) => product?.Kind == "Recipe"
         && NativeShopPurchase.Products.Any(p => p.Kind == "Deck" && p.RecipeId == product.RecipeId);
@@ -214,7 +216,7 @@ internal static class NativeShopDecks
             foreach (var row in rows.Where(r => r.Table == "DeckTemplate"))
             {
                 // Borrow a native portrait material; DisplayCardId still selects this recipe's hero.
-                var art = GameDbf.DeckTemplate.GetRecords().Where(r => r.ID < FirstId && !string.IsNullOrEmpty(r.DisplayTexture))
+                var art = GameDbf.DeckTemplate.GetRecords().Where(r => IsInstalledTemplate(r.ID) && !string.IsNullOrEmpty(r.DisplayTexture))
                     .OrderByDescending(r => r.ClassId == (int)row.Values["CLASS_ID"]).FirstOrDefault()
                     ?? throw new InvalidOperationException("Native deck portrait material unavailable.");
                 row.Values["DISPLAY_TEXTURE"] = art.DisplayTexture;
@@ -234,6 +236,9 @@ internal static class NativeShopDecks
             default: throw new InvalidOperationException("Unknown shop DBF table.");
         }
     }
+    // Shared DBF insertion path for other synthetic native deck views (such as Core starters in
+    // FreeDeckMgr). It keeps record creation and listener notification consistent with shop rows.
+    internal static void AddSyntheticRow(Row row) => Add(row);
     private static void Add<T>(Dbf<T> table, Row row) where T : DbfRecord, new()
     {
         var record = table.CreateNewRecord();

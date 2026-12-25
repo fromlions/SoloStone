@@ -478,6 +478,11 @@ public sealed class LocalProfileData
     // Starter loaners this save hid (owner 2026-10-28: deleting a Core starter in the tray hides it for this save only;
     // cards and class progress are untouched). Optional, no version bump: absent means every starter shows.
     public List<string> HiddenLoaners = new List<string>();
+    // Optional per-profile choices, independent of temporary hides and the lifetime of the editable copy.
+    // Like RivalGold, these optional fields are lost if a pre-claim build rewrites the save
+    // after a downgrade. Deleting the copy or restoring hidden starters never clears them.
+    public string ClaimedStandardStarter;
+    public string ClaimedClassicStarter;
     public bool ShouldSerializeHiddenLoaners() => HiddenLoaners != null && HiddenLoaners.Count != 0;
     public bool SeenMassPackTooltip;
     public bool ShouldSerializeSeenMassPackTooltip() => SeenMassPackTooltip;
@@ -749,8 +754,15 @@ public sealed partial class LocalProfile : IDisposable
         && (key.StartsWith(StarterLoanerPrefix, StringComparison.Ordinal)
             || key.StartsWith(ClassicStarterLoanerPrefix, StringComparison.Ordinal))
         && key.Length <= 64 && ValidName(key, 64);
+    private static bool ValidClaim(string key, string prefix) => key == null
+        || (IsStarterLoanerShape(key) && key.StartsWith(prefix, StringComparison.Ordinal) && key.Length > prefix.Length);
     public IReadOnlyList<string> HiddenLoaners => data.HiddenLoaners.ToArray();
-    public bool IsLoanerHidden(string key) => key != null && data.HiddenLoaners.Contains(key);
+    internal bool StarterGroupClaimed(bool classic) =>
+        (classic ? data.ClaimedClassicStarter : data.ClaimedStandardStarter) != null;
+    internal bool RetiredStarter(string key) => key != null &&
+        ((StarterGroupClaimed(false) && key.StartsWith(StarterLoanerPrefix, StringComparison.Ordinal))
+        || (StarterGroupClaimed(true) && key.StartsWith(ClassicStarterLoanerPrefix, StringComparison.Ordinal)));
+    public bool IsLoanerHidden(string key) => key != null && (data.HiddenLoaners.Contains(key) || RetiredStarter(key));
     // Match-derived XP always reads the receipt, including replay and history reconciliation.
     internal static int MatchClassXp(LocalMatchRecord match) => GrindTiers.Find(match.GrindTier).ClassXp(LocalCoreProgression.Xp(match.Result, match.Conceded));
 
@@ -779,11 +791,27 @@ public sealed partial class LocalProfile : IDisposable
         return true;
     }
 
+    // The choice, missing copies and editable deck share one atomic save. Count owned premiums
+    // and free Classic copies before filling gaps with Normal cards.
+    private void ApplyStarterChoice(LocalProfileData next, LocalDeck starter)
+    {
+        var owned = OwnedAnyVersion(next, profileOptions.AllCosmetics);
+        foreach (var row in starter.CardIds.GroupBy(id => id))
+        {
+            int missing = row.Count() - (owned.TryGetValue(row.Key, out int count) ? count : 0);
+            if (missing > 0) AddDeckCopies(next, row.Key, missing, LocalCardCatalog.IsCore(row.Key));
+        }
+        ReconcileCollectionAchievement(next);
+        if (starter.IsClassic) next.ClaimedClassicStarter = starter.Id;
+        else next.ClaimedStandardStarter = starter.Id;
+        next.HiddenLoaners.RemoveAll(key => key.StartsWith(starter.IsClassic ? ClassicStarterLoanerPrefix : StarterLoanerPrefix, StringComparison.Ordinal));
+    }
+
     // Native tray delete of a starter: hide it for this save. Idempotent; refuses anything but a Core or Classic starter.
     public bool HideLoaner(string key)
     {
         if (!IsHideableLoaner(key)) throw new InvalidOperationException("Only starter decks can be hidden.");
-        if (data.HiddenLoaners.Contains(key)) return false;
+        if (IsLoanerHidden(key)) return false;
         var next = Snapshot(); next.HiddenLoaners.Add(key); Commit(next);
         return true;
     }
@@ -2447,6 +2475,7 @@ public sealed partial class LocalProfile : IDisposable
         CardTokens = Copy(data.CardTokens), DeckKits = data.DeckKits.Select(Copy).ToList(), Trophies = data.Trophies.Select(Copy).ToList(),
         LegendDeck = Copy(data.LegendDeck), MilestoneCatchUp = Copy(data.MilestoneCatchUp), Welcome = Copy(data.Welcome),
         HiddenLoaners = (data.HiddenLoaners ?? new List<string>()).ToList(),
+        ClaimedStandardStarter = data.ClaimedStandardStarter, ClaimedClassicStarter = data.ClaimedClassicStarter,
         SeenMassPackTooltip = data.SeenMassPackTooltip,
         SeenDeathKnightTips = data.SeenDeathKnightTips,
         SeenRemoveCardTip = data.SeenRemoveCardTip,
@@ -2627,6 +2656,9 @@ public sealed partial class LocalProfile : IDisposable
         if (profile.HiddenLoaners == null || profile.HiddenLoaners.Any(key => !IsStarterLoanerShape(key))
             || profile.HiddenLoaners.Distinct(StringComparer.Ordinal).Count() != profile.HiddenLoaners.Count)
             throw new InvalidOperationException("Invalid hidden starter decks.");
+        if (!ValidClaim(profile.ClaimedStandardStarter, StarterLoanerPrefix)
+            || !ValidClaim(profile.ClaimedClassicStarter, ClassicStarterLoanerPrefix))
+            throw new InvalidOperationException("Invalid claimed starter deck.");
         ValidateRuns(profile);
         // A format this build does not know (a later Wild mode) keeps the deck saved and unplayable here (IsDeckComplete).
         if (profile.Version >= 16 && profile.CustomDecks.Any(deck => deck != null && deck.Format != null && !ValidName(deck.Format, 32)))

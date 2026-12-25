@@ -180,6 +180,16 @@ internal static class NativeShopLedgerTests
     }
     private static void DeckRecords(Action<bool, string> check, Action<Action, string> reject)
     {
+        // Visiting Play first must not add a fourth recipe to any of the nine Classic classes.
+        var installed = Enumerable.Range(1, 27).ToArray();
+        var loaners = Enumerable.Range(NativeUIProjection.FirstStarterTemplateId
+            + NativeUIProjection.PlayerLoanerCapacity, LocalDecks.ClassicHeroes.Count).ToArray();
+        foreach (var shown in new[] { loaners, loaners.Where((_, index) => index % 2 == 0).ToArray() })
+        {
+            var catalog = installed.Concat(shown).Append(NativeShopDecks.FirstId + 1);
+            check(catalog.Where(NativeShopDecks.IsInstalledTemplate).SequenceEqual(installed),
+                "Classic template catalog excludes loaners and synthetic shop rows after Play");
+        }
         var all = new List<NativeShopDecks.Row>();
         foreach (var product in NativeShopPurchase.Products.Where(p => p.Kind == "Recipe" || p.Kind == "Deck")) {
             var recipe = LocalShop.Default.Recipe(product.RecipeId);

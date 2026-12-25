@@ -135,15 +135,28 @@ public sealed partial class LocalProfile
 
     // A personal deck keeps its custom: id across edits, so a rematch also needs its cards, sideboards and hero to be the
     // ones the match recorded (its achievement context); editing it in between would counter-pick the NPC deck just seen.
-    // Loaners and fixed decks cannot change in place. Null when unchanged, else the refusal.
+    // Classic starters also keep their IDs when switching between the native and Basic lists.
     internal string PlayedDeckChange(LocalMatchRecord match)
     {
-        if (match?.Deck == null || !match.Deck.StartsWith("custom:", StringComparison.Ordinal)) return null;
+        if (match?.Deck == null) return null;
+        bool personal = match.Deck.StartsWith("custom:", StringComparison.Ordinal);
+        if (match.Deck.StartsWith(StarterLoanerPrefix, StringComparison.Ordinal))
+            return IsLoanerHidden(match.Deck) ? "starter unavailable" : null;
+        if (!personal && !match.Deck.StartsWith(ClassicStarterLoanerPrefix, StringComparison.Ordinal)) return null;
         var played = match.AchievementContext;
-        if (played == null || !played.PersonalDeck) return "played deck not recorded";
-        LocalCustomDeck saved = data.CustomDecks.SingleOrDefault(deck => "custom:" + deck.Id == match.Deck);
-        if (saved == null) return "deck deleted";
-        LocalDeck now = LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format);
+        if (played == null || played.PersonalDeck != personal) return "played deck not recorded";
+        LocalDeck now;
+        if (personal)
+        {
+            LocalCustomDeck saved = data.CustomDecks.SingleOrDefault(deck => "custom:" + deck.Id == match.Deck);
+            if (saved == null) return "deck deleted";
+            now = LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format);
+        }
+        else
+        {
+            now = LocalDecks.ClassicStarters.FirstOrDefault(deck => deck.Id == match.Deck);
+            if (now == null || IsLoanerHidden(match.Deck)) return "starter unavailable";
+        }
         bool same = now.Hero == played.StartingHero && SameCards(AchievementCards(now.CardIds), played.MainDeck)
             && SameCards(AchievementCards(now.Sideboards.SelectMany(row => row.Value)), played.Sideboards);
         return same ? null : "deck changed since the match";

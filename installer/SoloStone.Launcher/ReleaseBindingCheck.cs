@@ -21,8 +21,9 @@ namespace SoloStone
                 }
                 if(!Directory.Exists(managed)) throw new InvalidDataException("Client libraries are missing.");
                 var required=ReadRows("client-bindings.txt");
-                // Classic feature failures disable that feature in the plugin. Every other row gates launch.
-                var optional=new HashSet<string>(ReadRows("classic-bindings.txt").Select(row=>row.Substring(row.IndexOf('\t')+1)),StringComparer.Ordinal);
+                // Classic and loaner feature failures disable only their view in the plugin. Every other row gates launch.
+                var optional=new HashSet<string>(ReadRows("classic-bindings.txt").Concat(ReadRows("loaner-bindings.txt"))
+                    .Select(row=>row.Substring(row.IndexOf('\t')+1)),StringComparer.Ordinal);
                 using(var client=new BindingScan.Client(new[]{managed},fullClient:true)) {
                     foreach(string row in required) {
                         if(optional.Contains(row)) continue;

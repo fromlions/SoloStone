@@ -997,6 +997,28 @@ public sealed partial class LocalProfile
         return Clone(receipt);
     }
 
+    // Ready-made decks and starter claims use the same ownership rules. Core unlocks are
+    // permanent and never enter the craftable collection or its lifetime acquisition count.
+    private static LocalPurchaseCard AddDeckCopies(LocalProfileData next, string id, int missing, bool lockedCore)
+    {
+        if (lockedCore)
+        {
+            var grant = next.CoreGrants.SingleOrDefault(c => c.Id == id);
+            int before = grant?.Count ?? 0, after = checked(before + missing);
+            if (after > LocalCoreProgression.ById[id].Copies)
+                throw new InvalidOperationException("Recipe exceeds the Core unlock copies.");
+            if (grant == null) { grant = new LocalCardCount { Id = id }; next.CoreGrants.Add(grant); }
+            grant.Count = after;
+            return new LocalPurchaseCard { CardId = id, CountBefore = before, CountAfter = after, AcquiredBefore = before };
+        }
+        var entry = GetCollectionCard(next, id);
+        var delta = new LocalPurchaseCard { CardId = id, CountBefore = entry.Count,
+            CountAfter = checked(entry.Count + missing), AcquiredBefore = entry.Acquired };
+        entry.Acquired = Math.Min(Playset(id), checked(entry.Acquired + missing));
+        entry.Count = delta.CountAfter;
+        return delta;
+    }
+
     // What buying a ready-made deck grants (shared by Purchase and the Sandbox All decks creation option): the missing Normal
     // copies (locked Core copies join the Core grant ledger), the recipe and a matching or new personal deck.
     private static void GrantDeck(LocalProfileData next, LocalShopProduct product, LocalPurchaseReceipt receipt, bool allCosmetics) {
@@ -1006,22 +1028,7 @@ public sealed partial class LocalProfile
             RecipeLibrary.OwnedCount(OwnedAnyVersion(next, allCosmetics)));
         foreach (var row in build.Copies.Where(row => LocalShop.DeckGrant(row) > 0)) {
             if (row.Needed > Playset(row.Id)) throw new InvalidOperationException("Recipe exceeds purchased playset.");
-            if (row.LockedCore > 0) {
-                // Locked Core copies join the monotonic Core grant ledger, never the paid collection or Acquired;
-                // a later class unlock only tops the grant up to the schedule's copies.
-                var grant = next.CoreGrants.SingleOrDefault(c => c.Id == row.Id);
-                int before = grant?.Count ?? 0, after = checked(before + row.Missing);
-                if (after > LocalCoreProgression.ById[row.Id].Copies)
-                    throw new InvalidOperationException("Recipe exceeds the Core unlock copies.");
-                if (grant == null) { grant = new LocalCardCount { Id = row.Id }; next.CoreGrants.Add(grant); }
-                receipt.Granted.Cards.Add(new LocalPurchaseCard { CardId = row.Id, CountBefore = before,
-                    CountAfter = after, AcquiredBefore = before });
-                grant.Count = after; continue;
-            }
-            var entry = GetCollectionCard(next, row.Id);
-            receipt.Granted.Cards.Add(new LocalPurchaseCard { CardId = row.Id, CountBefore = entry.Count,
-                CountAfter = checked(entry.Count + row.Missing), AcquiredBefore = entry.Acquired });
-            entry.Acquired = Math.Min(Playset(entry.Id), checked(entry.Acquired + row.Missing)); entry.Count = checked(entry.Count + row.Missing);
+            receipt.Granted.Cards.Add(AddDeckCopies(next, row.Id, row.Missing, row.LockedCore > 0));
         }
         if (!next.OwnedRecipes.Contains(recipe.Id)) next.OwnedRecipes.Add(recipe.Id);
         receipt.Granted.RecipeId = recipe.Id;

@@ -27,7 +27,7 @@ public static class NpcWorldRuntime
     public static LadderMatchmaker WildRanked { get; private set; }
     public static CasualMatchmaker WildCasual { get; private set; }
     private static Func<string, LocalDeck> classicResolver;
-    private static Func<IReadOnlyList<PopulationDeck>> classicPopulation;
+    private static IReadOnlyList<PopulationDeck> classicOpponents;
     private static Func<string, LocalDeck> wildResolver;
     private static Func<string, LocalDeck> deckResolver;
     private static bool clientSeams;
@@ -111,11 +111,10 @@ public static class NpcWorldRuntime
         var ranked = new LadderMatchmaker(world);
         var casualLibrary = new NpcDeckLibrary(library.Schema, library.LibraryVersion, library.ActiveMeta, library.Decks.Where(d => d.Admission == "casual"));
         var casual = new CasualMatchmaker(world, new CasualDeckCatalog(casualLibrary, null), ranked.Legend);
-        var population = GoldenData.Copy(library.Decks.Select(d => new PopulationDeck(d.Id, LocalDecks.HeroClass(d.Hero), d.ExpandedCardIds()))
-            .Concat(LocalDecks.ClassicStarters.Select(d => new PopulationDeck(d.Id, LocalDecks.HeroClass(d.Hero), d.CardIds))));
+        classicOpponents = GoldenData.Copy(library.Decks.Select(d =>
+            new PopulationDeck(d.Id, LocalDecks.HeroClass(d.Hero), d.ExpandedCardIds())));
         ClassicRanked = ranked;
         ClassicCasual = casual;
-        classicPopulation = () => population;
         // Drafts allow repeated cards. Keep them out of constructed validation, ladder, Casual and inference.
         ClassicArena = null;
         if (arenaClassic != null) {
@@ -198,7 +197,7 @@ public static class NpcWorldRuntime
 
     private static void ClearClassic()
     {
-        ClassicRanked = null; ClassicCasual = null; classicResolver = null; classicPopulation = null; ClassicArena = null;
+        ClassicRanked = null; ClassicCasual = null; classicResolver = null; classicOpponents = null; ClassicArena = null;
         WildRanked = null; WildCasual = null; wildResolver = null;
         NpcWorldHooks.ClassicPopulation = null;
     }
@@ -341,7 +340,15 @@ public static class NpcWorldRuntime
     public static void Begin(NpcEncounter encounter)
     {
         if (encounter == null) throw new ArgumentNullException(nameof(encounter));
-        NpcWorldHooks.ClassicPopulation = encounter.Deck?.IsClassic == true ? classicPopulation : null;
+        // Starter lists are chosen after world installation. Snapshot them at match start.
+        // Both inference and card frequencies cache by provider identity.
+        NpcWorldHooks.ClassicPopulation = null;
+        if (encounter.Deck?.IsClassic == true && classicOpponents != null)
+        {
+            var population = GoldenData.Copy(classicOpponents.Concat(LocalDecks.ClassicStarters.Select(d =>
+                new PopulationDeck(d.Id, LocalDecks.HeroClass(d.Hero), d.CardIds))));
+            NpcWorldHooks.ClassicPopulation = () => population;
+        }
         bool inferred = InferredReplyPrior?.Invoke() == true;
         // Broken inference lists must not refuse the match: it runs the shipping prior, and NPC_REPLY_PRIOR says so.
         try { if (InferredReplyPrior != null) DeckInference.NewMatch(inferred); }

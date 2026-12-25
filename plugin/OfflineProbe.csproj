@@ -96,6 +96,7 @@
     <EmbeddedResource Include="../data/ui-strings/*.json" LogicalName="SoloStone.Ui.%(Filename)%(Extension)" />
     <EmbeddedResource Include="client-bindings.txt" LogicalName="client-bindings.txt" />
     <EmbeddedResource Include="classic-bindings.txt" LogicalName="classic-bindings.txt" />
+    <EmbeddedResource Include="loaner-bindings.txt" LogicalName="loaner-bindings.txt" />
     <EmbeddedResource Include="../data/shop/catalog-v1.json" LogicalName="SoloStone.Shop.catalog-v1.json" />
     <EmbeddedResource Include="../data/pools/offline-standard-v1.json" LogicalName="SoloStone.Shop.active-pool.json" />
     <EmbeddedResource Include="../data/shop/recipes-v1.json" LogicalName="SoloStone.Shop.recipes-v1.json" />

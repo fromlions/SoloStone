@@ -139,6 +139,7 @@ internal static class PluginSourcePins
         RunModePins(root, failures);
         WeaponDurabilityAndHandPositionPins(root, failures);
         CollectionUiPins(root, failures);
+        ModernLoanerPickerPins(root, failures);
         ArenaV02Pins(root, failures);
         FeatsDrawerPins(root, failures);
         FavoriteHeroPins(root, failures);
@@ -154,6 +155,32 @@ internal static class PluginSourcePins
         if (failures.Count != 0) throw new Exception(string.Join("\n", failures));
         Console.WriteLine("PASS plugin source-text pins (achievement toast, reward UI, format lock, shop open, creation portrait, deck-code import, Dungeon Run, collection reprints, Arena v0.2, Feats drawer, favourite heroes)");
     }
+
+    // The client-free suites exercise the page policy. Pin the Unity entry points that invoke it.
+    private static void ModernLoanerPickerPins(string root, List<string> failures)
+    {
+        string picker = File.ReadAllText(Path.Combine(root, "plugin/NativeLoanerPicker.cs"));
+        string probe = File.ReadAllText(Path.Combine(root, "plugin/NativeUIProbe.cs"));
+        foreach (string required in new[] {
+            "if (ClientChecks.LoanerBindingsAvailable)", "NativeLoanerPicker.Initialize(logger)",
+            "ConfigureClassicLoaners(NativeLoanerPicker.Ready)",
+            "copy.CopyFrom(projected)", "copy.ID = projected.ID", "TryValidatePickerSelection(native, \"bind\")",
+            "TryValidatePickerSelection(native, \"play\")", "ValidateNative(CollectionManager.Get().GetDeck(id))" })
+            if (!probe.Contains(required, StringComparison.Ordinal)) failures.Add("starter picker wiring missing " + required);
+        foreach (string required in new[] {
+            "NativeUIProjection.StarterForSlot(slot)", "deck.TemplateSource = Assets.DeckTemplate.SourceType.LOANER",
+            "deck.MarkNetworkContentsLoaded()", "cards.Length != 30", "[\"DESCRIPTION\"] = source.Strategy",
+            "\"SetupDeckPages\"", "NativeUIProjection.FilterOrdinaryStarterDecks(", "DateTime.UtcNow.AddYears(50)",
+            "nameof(SuppressTimer)", "Required(timerIterator, \"MoveNext\")", "nameof(RetailTimerStep)",
+            "RemainingDeckTrialTime = \"∞\"", "\"ConfirmDeckSelection\"", "nameof(Confirm)",
+            // Pending class buttons must keep their original deck lookup across a format switch.
+            "loanerDecksField.SetValue(manager, new Dictionary<int, CollectionDeck>(decks))",
+            "loanerDecksField?.SetValue(manager, new Dictionary<int, CollectionDeck>())",
+            "nameof(SkipTrialHint)", "nameof(SelectionChanged)", "NativeUIProbe.ProjectClaimedStarter(copy)", "nameof(CollectionDecks)", "scene.ReloadMode()",
+            "SelectedStarter(display)?.Id != starter.Id", "profile.ClaimStarter(starter.Id)", "AlertPopup.Response.CONFIRM", "nameof(NeverSend)" })
+            if (!picker.Contains(required, StringComparison.Ordinal)) failures.Add("native starter picker missing " + required);
+    }
+
     // Multiple favourite hero skins (#188): the seeded per-match draw and its seed-stream isolation, the multi-favourite
     // ledger, and the cache projection are client glue here, so pin the wiring the suites above cannot compile.
     private static void FavoriteHeroPins(string root, List<string> failures)

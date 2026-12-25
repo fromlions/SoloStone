@@ -92,8 +92,9 @@ internal static class NativeFormatLock
         Options.SetFormatType(NativeUIProbe.LocalDeckFormat);
     }
 
-    internal static bool ClassicPlayAvailable => NpcWorldRuntime.HasClassicOpponents && LocalDecks.ClassicStarters.Count != 0;
-    private static bool ClassicAvailable => PlayScreen ? ClassicPlayAvailable : LocalDecks.ClassicStarters.Count != 0;
+    internal static bool ClassicPlayAvailable => !NativeUIProjection.ClassicPickerUnavailable && NpcWorldRuntime.HasClassicOpponents && LocalDecks.ClassicStarters.Count != 0;
+    private static bool ClassicAvailable => PlayScreen ? ClassicPlayAvailable
+        : !NativeUIProjection.ClassicPickerUnavailable && LocalDecks.ClassicStarters.Count != 0;
     internal static bool WildPlayAvailable => LocalDecks.WildEnabled;
 
     // Retail rewrites Classic to Standard in both accessors. Use the same native option
@@ -115,7 +116,7 @@ internal static class NativeFormatLock
         if (switchingFormat.HasValue) __0 = switchingFormat.Value;
         else if (__0 != FormatType.FT_UNKNOWN && !(__0 == FormatType.FT_WILD && WildPlayAvailable && !PlayScreen))
             __0 = NativeUIProbe.LocalDeckFormat;
-        if (__0 == FormatType.FT_CLASSIC && !ClassicCompatibility.Enabled) __0 = FormatType.FT_STANDARD;
+        if (__0 == FormatType.FT_CLASSIC && (!ClassicCompatibility.Enabled || NativeUIProjection.ClassicPickerUnavailable)) __0 = FormatType.FT_STANDARD;
         if (__0 == FormatType.FT_WILD && !WildPlayAvailable) __0 = FormatType.FT_STANDARD;
         if (__0 == FormatType.FT_UNKNOWN) return true;
         NativeUIProbe.LocalDeckFormat = __0;
@@ -127,8 +128,9 @@ internal static class NativeFormatLock
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void StoreClassicFormat(FormatType format) => Options.Get().SetEnum(Option.FORMAT_TYPE, format);
 
-    private static void StandardMode(ref VisualsFormatType __0)
+    private static void StandardMode(ref VisualsFormatType __0, out (bool classic, bool casual) __state)
     {
+        __state = (NativeUIProbe.LocalDeckFormat == FormatType.FT_CLASSIC, NativeUIProjection.CasualPlayMode);
         if (!NativeUIProbe.IsolatedLaunch) return;
         if (__0 != VisualsFormatType.VFT_CASUAL && __0 != VisualsFormatType.VFT_STANDARD
             && (__0 != VisualsFormatType.VFT_CLASSIC || !ClassicAvailable)
@@ -151,7 +153,7 @@ internal static class NativeFormatLock
     // Only the Play screen's picker switch is a player choice: it is kept and remembered per save once the switch completes.
     // Finalizer: the single-use switch flag is cleared even when the native body throws (nothing is kept then). Other
     // switch callers (adventure InitMode forcing Wild/Standard) never touch the Standard/Casual choice.
-    private static Exception StandardModeDone(DeckPickerTrayDisplay __instance, Exception __exception, VisualsFormatType __0)
+    private static Exception StandardModeDone(DeckPickerTrayDisplay __instance, Exception __exception, VisualsFormatType __0, (bool classic, bool casual) __state)
     {
         NativeUIProjection.PickerSwitchActive = false;
         var target = switchingFormat;
@@ -182,7 +184,7 @@ internal static class NativeFormatLock
                     : target == FormatType.FT_CLASSIC ? LocalProfile.ClassicFormat
                     : target == FormatType.FT_WILD ? LocalProfile.WildFormat
                     : LocalProfile.StandardFormat;
-                profile.SetPreferredPlayMode(casual, format);
+                NativeUIProjection.RememberPlayMode(profile, casual, format, __state.classic, NativeLoanerPicker.ReloadForGroupChange, __state.casual);
             }
             catch (Exception error) { log?.LogWarning("NATIVE_FORMAT " + error.Message); }
         }
@@ -249,9 +251,18 @@ internal static class NativeFormatLock
         picker = null; pickerTray = null; classicButton = null;
     }
 
+    internal static void DisableClassicPicker(string reason)
+    {
+        log?.LogWarning(reason);
+        NativeUIProjection.DisableClassicPicker(NativeUIProbe.LocalDeckFormat == FormatType.FT_CLASSIC,
+            NativeUIProjection.ClassicInOrdinaryPlay(ClientChecks.LoanerBindingsAvailable && NativeLoanerPicker.Ready, NativeUIProjection.CasualPlayMode)
+                && LocalLadder.Profile?.StarterGroupClaimed(true) == false,
+            () => Restore(LocalLadder.Profile), NativeLoanerPicker.ReloadPlay);
+    }
+
     private static void ReportClassicUnavailable()
     {
-        if (ClassicCompatibility.Enabled || reportedUnavailable) return;
+        if ((ClassicCompatibility.Enabled && !NativeUIProjection.ClassicPickerUnavailable) || reportedUnavailable) return;
         reportedUnavailable = true;
         NativeProfileSelector.ShowNotice("This client is missing part of Classic. Standard is available and your Classic collection, decks and rank are saved.", "CLASSIC UNAVAILABLE");
     }
@@ -265,8 +276,7 @@ internal static class NativeFormatLock
             classicButton = NativeClassicFormatUi.EnsureButton(root, pickerTray);
             if (classicButton == null && (NativeClassicFormatUi.Failed(root) ||
                 Time.unscaledTime >= layoutDeadline && buttons.Values.Any(b => b.Element != null && b.Mode == "STANDARD" && Shown(VisualRoot(b.Element.transform, root))))) {
-                ClassicCompatibility.Disable("The loaded format picker has no usable Classic controls.");
-                Restore(LocalLadder.Profile);
+                DisableClassicPicker("The loaded format picker has no usable Classic controls.");
                 ReportClassicUnavailable();
             }
             if (classicButton != null) buttons[classicButton.GetInstanceID()] = (classicButton, "CLASSIC");

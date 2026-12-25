@@ -617,10 +617,10 @@ site NativeTurnTimerOption.Initialize | Patch | (target not known from the IL) #
 row F DeckTemplatePicker m_currentSelectedDeck # recipe guide: which template is selected
 site NativeUIProbe+<>c__DisplayClass240_0.<CurrentRecipeGuide>b__0 | Field | (unknown type) # FindCurrentRecipeGuide reads the picker's selected template; recipe guide only
 
-# NativeUIProbe+<MassBoosterOpened>d__456.MoveNext
+# NativeUIProbe+<MassBoosterOpened>d__457.MoveNext
 row F PackOpeningDirector m_massPackOpeningHighlights # mass pack opening: the widgets must have loaded before the receipt is fed
 row F PackOpeningDirector m_massPackOpeningSummary # mass pack opening: the widgets must have loaded before the receipt is fed
-site NativeUIProbe+<MassBoosterOpened>d__456.MoveNext | Field | (unknown type) # director is a local typed PackOpeningDirector; rows above. A miss fails the pack opening closed
+site NativeUIProbe+<MassBoosterOpened>d__457.MoveNext | Field | (unknown type) # director is a local typed PackOpeningDirector; rows above. A miss fails the pack opening closed
 
 # NativeUIProbe.InitializeCosmetics
 row M GameDbfIndex PostProcessDbfLoad_CardHero System.Void(Dbf`1<CardHeroDbfRecord>) # synthetic hero skins (Monster Hunt hunters, Hagatha, Elise) inject CARD_HERO rows on DBF load
@@ -750,3 +750,13 @@ row M AdventureLocationSelectBook PlayButtonRelease System.Void(UIEvent) # book 
 row M AdventureUtils IsAnomalyModeAvailable System.Boolean(AdventureDbId,AdventureModeDbId,WingDbId) # applies to authored fixed twists
 row M AdventureUtils DisplayFirstChapterFreePopup System.Void(ChapterPageData,AdventureUtils+FirstChapterFreePopupCompleteCallback) # complete the local chapter popup once
 row M EndGameScreen ShouldMakeUtilRequests System.Boolean() # the offline run end screen completes locally
+
+# Native starter page. If a lookup fails, keep the ordinary Play pages.
+row F GameSaveKeyId RETURNING_PLAYER_EXPERIENCE # enum literals compile to numbers
+row F GameSaveKeySubkeyId HAS_SEEN_LOANER_DECKS_ON_FIRST_LOGIN_TRIAL_START # prevent first-login selection reset
+row F GameSaveKeySubkeyId LAST_LOANER_DECK_SELECTED_TEMPLATE_ID # remember the selected loaner
+row M DeckPickerTrayDisplay SetupDeckPages # the generic List<CollectionDeck> parameter is spelled differently by the scanner
+site NativeLoanerPicker.Initialize | Method | DeckPickerTrayDisplay.SetupDeckPages (not on this type) # covered by the row above
+site NativeLoanerPicker.Initialize | Enumerate | LoanerDeckDisplay.(members chosen at run time) # Awake can inline the timer factory, so also patch the iterator
+site NativeLoanerPicker.Initialize | Field | (unknown type) # the timer iterator's <>4__this
+site NativeLoanerPicker.Initialize | Method | (unknown type) # the timer iterator's MoveNext

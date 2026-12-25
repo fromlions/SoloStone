@@ -23,6 +23,7 @@
     <PackageReference Include="System.Reflection.Metadata" Version="[8.0.1]" />
     <EmbeddedResource Include="../../plugin/client-bindings.txt" LogicalName="client-bindings.txt" />
     <EmbeddedResource Include="../../plugin/classic-bindings.txt" LogicalName="classic-bindings.txt" />
+    <EmbeddedResource Include="../../plugin/loaner-bindings.txt" LogicalName="loaner-bindings.txt" />
     <EmbeddedResource Include="$(TestedClientFile)" LogicalName="tested-client.json" />
   </ItemGroup>
   <ItemGroup>

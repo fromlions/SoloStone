@@ -258,7 +258,79 @@ public static class LocalDecks
         var deck = CreateCustom(name, hero, ids, PlayerHeroes, allowed, complete, classic: false, wild: true);
         return deck.WithSideboards(rows, complete, allowInactive: true);
     }
-    public static IReadOnlyList<LocalDeck> ClassicStarters => ClassicCompatibility.Enabled ? classicStarters.Value : Array.Empty<LocalDeck>();
+    // Only native Play opts into the budget lists. Keep the Basic IDs and order for old saves.
+    private static LocalDeck[] classicLoaners;
+    internal static bool ClassicLoanersReady => classicLoaners != null && ClassicCompatibility.Enabled;
+    internal static void ConfigureClassicLoaners(bool enabled)
+    {
+        classicLoaners = null;
+        if (!enabled || ClassicStarters.Count == 0) return;
+        classicLoaners = ClassicStarters.Select(BudgetLoaner).ToArray();
+    }
+
+    private static LocalDeck BudgetLoaner(LocalDeck starter)
+    {
+        LocalDeck Make(string name, DeckStyle style, string strategy, string[] pairs, params string[] singles)
+        {
+            var deck = new LocalDeck(starter.Id, name, starter.Hero, name, strategy, style, pairs, singles, classic: true);
+            // Validate the whole group before publishing any of it to the picker.
+            ClassicDraft(name, starter.Hero, deck.CardIds.ToArray(), null, true);
+            return deck;
+        }
+
+        switch (starter.Hero)
+        {
+            case "HERO_01":
+                return Make("Enrage Warrior", DeckStyle.Tempo,
+                    "Trade with Fiery War Axe while you build a board. Save Inner Rage for a Grommash finish. Try Battle Rage for extra draw.",
+                    new[] { "VAN_CS2_106", "VAN_CS2_108", "VAN_EX1_400", "VAN_EX1_603", "VAN_EX1_393", "VAN_EX1_604", "VAN_NEW1_011",
+                        "VAN_EX1_398", "VAN_EX1_007", "VAN_EX1_019", "VAN_CS2_182", "VAN_EX1_067", "VAN_CS2_105", "VAN_EX1_066" }, "VAN_EX1_414", "VAN_EX1_607");
+            case "HERO_02":
+                return Make("Totem Shaman", DeckStyle.Value,
+                    "Set up totems between trades. Save Rockbiter Weapon for two swings with Al'Akir. Try Earth Shock against Taunt.",
+                    new[] { "VAN_CS2_045", "VAN_EX1_238", "VAN_EX1_565", "VAN_EX1_248", "VAN_EX1_246", "VAN_CS2_042", "VAN_EX1_008",
+                        "VAN_EX1_556", "VAN_EX1_019", "VAN_CS2_182", "VAN_CS2_179", "VAN_EX1_259", "VAN_EX1_284", "VAN_EX1_066" }, "VAN_NEW1_010", "VAN_CS2_046");
+            case "HERO_03":
+                return Make("Tempo Rogue", DeckStyle.Tempo,
+                    "Use Backstab to trigger SI:7 Agent or grow Edwin. Try Blade Flurry with Deadly Poison to clear a crowded board.",
+                    new[] { "VAN_CS2_072", "VAN_CS2_074", "VAN_EX1_124", "VAN_EX1_131", "VAN_EX1_134", "VAN_EX1_556", "VAN_EX1_008",
+                        "VAN_EX1_019", "VAN_CS2_182", "VAN_EX1_284", "VAN_EX1_067", "VAN_EX1_581", "VAN_EX1_096", "VAN_EX1_129" }, "VAN_EX1_613", "VAN_CS2_076");
+            case "HERO_04":
+                return Make("Midrange Paladin", DeckStyle.Value,
+                    "Shield your minions to trade up, then let Tirion close the game. Try Stampeding Kodo with Aldor Peacekeeper.",
+                    new[] { "VAN_EX1_008", "VAN_EX1_362", "VAN_NEW1_019", "VAN_EX1_556", "VAN_CS2_097", "VAN_CS2_093", "VAN_CS2_092",
+                        "VAN_EX1_382", "VAN_CS2_182", "VAN_CS2_094", "VAN_EX1_019", "VAN_CS2_179", "VAN_EX1_066", "VAN_EX1_067" }, "VAN_EX1_383", "VAN_EX1_619");
+            case "HERO_05":
+                return Make("Beast Hunter", DeckStyle.Tempo,
+                    "Play Starving Buzzard before Unleash the Hounds to refill your hand. Finish with Leeroy. Try Freezing Trap against big threats.",
+                    new[] { "VAN_CS2_084", "VAN_DS1_175", "VAN_CS2_237", "VAN_NEW1_031", "VAN_EX1_539", "VAN_DS1_070", "VAN_EX1_538",
+                        "VAN_EX1_534", "VAN_EX1_531", "VAN_CS2_120", "VAN_EX1_536", "VAN_EX1_610", "VAN_CS2_171", "VAN_DS1_184" }, "VAN_EX1_116", "VAN_EX1_617");
+            case "HERO_06":
+                return Make("Token Druid", DeckStyle.Combo,
+                    "Cast cheap spells with Violet Teacher in play. Finish with Savage Roar and Force of Nature. Try Keeper of the Grove for silence.",
+                    new[] { "VAN_EX1_169", "VAN_EX1_154", "VAN_EX1_160", "VAN_NEW1_026", "VAN_CS2_012", "VAN_CS2_011", "VAN_EX1_165",
+                        "VAN_EX1_556", "VAN_EX1_008", "VAN_EX1_019", "VAN_CS2_182", "VAN_EX1_284", "VAN_CS2_005", "VAN_CS2_009" }, "VAN_EX1_571", "VAN_NEW1_008");
+            case "HERO_07":
+                return Make("Giant Zoo Warlock", DeckStyle.Tempo,
+                    "Fill the board and play Sea Giant before trading. Keep Doomguard for the finish. Try Scarlet Crusader for staying power.",
+                    new[] { "VAN_EX1_319", "VAN_CS2_065", "VAN_EX1_308", "VAN_EX1_008", "VAN_CS2_188", "VAN_EX1_162", "VAN_NEW1_019",
+                        "VAN_EX1_556", "VAN_EX1_019", "VAN_EX1_093", "VAN_EX1_310", "VAN_EX1_586", "VAN_CS2_189", "VAN_EX1_302", "VAN_CS2_173" });
+            case "HERO_08":
+                return Make("Spell Tempo Mage", DeckStyle.Tempo,
+                    "Grow Mana Wyrm early. Save a cheap spell for Antonidas to make another Fireball. Try Polymorph against big threats.",
+                    new[] { "VAN_NEW1_012", "VAN_CS2_027", "VAN_EX1_277", "VAN_CS2_024", "VAN_EX1_608", "VAN_CS2_023", "VAN_CS2_029",
+                        "VAN_CS2_033", "VAN_EX1_284", "VAN_EX1_556", "VAN_EX1_096", "VAN_EX1_008", "VAN_EX1_019", "VAN_EX1_055" }, "VAN_EX1_559", "VAN_CS2_032");
+            case "HERO_09":
+                return Make("Control Priest", DeckStyle.Control,
+                    "Heal Injured Blademaster with Circle of Healing. Steal small threats with Cabal Shadow Priest. Try Wild Pyromancer for extra clears.",
+                    new[] { "VAN_CS2_235", "VAN_CS2_004", "VAN_CS2_234", "VAN_EX1_622", "VAN_CS1_112", "VAN_CS2_181", "VAN_EX1_621",
+                        "VAN_EX1_591", "VAN_EX1_091", "VAN_CS2_182", "VAN_CS2_179", "VAN_EX1_556", "VAN_CS2_117", "VAN_EX1_624", "VAN_EX1_339" });
+            default: throw new InvalidOperationException("Missing Classic loaner for " + starter.Hero);
+        }
+    }
+
+    public static IReadOnlyList<LocalDeck> ClassicStarters => ClassicCompatibility.Enabled
+        ? classicLoaners ?? classicStarters.Value : Array.Empty<LocalDeck>();
     private static readonly Lazy<LocalDeck[]> classicStarters = new Lazy<LocalDeck[]>(() =>
         ClassicCards.Value.Length == 0 ? Array.Empty<LocalDeck>() : ClassicHeroes.Select(hero => {
             var cls = HeroClass(hero);
@@ -1155,7 +1227,7 @@ public static class LocalDecks
     public static readonly IReadOnlyList<LocalDeck> TestOpponents = new LocalDeck[0];
 #endif
     // Source-engine player defaults are separate from historical showcase/test and AI population catalogs.
-    // Core starter loans (2026-10-28 #57): one deck per class, the normal player tray. Loans never grant cards. #87 (owner
+    // Core starter loans (2026-10-28 #57): one deck per class. Only a confirmed claim grants cards. #87 (owner
     // 2026-11-15) rebuilt them from a Core backbone (18+ of 30) plus current-set commons and rares (no expansion epic
     // or legendary),
     // measured in sim well above the old Core-only lists (numbers in the #87 pull request). Order is the tray order
