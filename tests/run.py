@@ -189,6 +189,8 @@ SUITES += [
           'tests/progression/ProgressionTests.csproj'),
     Suite('arena', 'dotnet', 'Arena draft pools, legendary groups, runs, rewards and native draft service',
           'tests/progression/ProgressionTests.csproj', args=['--arena']),
+    Suite('arena-ratings', 'dotnet', 'the program that makes the Arena draft ratings (sim/ArenaRatings): solver, model on made-up games, logs, options, and four complete bot games with '
+          'every decision checked', 'tests/arena-ratings/ArenaRatingsTests.csproj'),
     Suite('progression-extended', 'dotnet', 'the older progression fixtures: migrations, full premium fixtures, Reward V3, Death Knight, hero drafts, test loaners, NPC records',
           'tests/progression/ProgressionTests.csproj', args=['--extended']),
     Suite('progression-standard-batches', 'dotnet', 'the Standard test loaners and batch manifests against the client card export (classes, DBF ids, set admission)',
@@ -547,6 +549,7 @@ SHARD_WEIGHTS = {
     'shop': 60,
     'progression': 45,
     'fair-packs': 40,
+    'arena-ratings': 40,
     'native-match-logic': 36,
     'fuzz': 34,
     'npc-world': 28,

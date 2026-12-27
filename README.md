@@ -186,6 +186,7 @@ Chat: [Discord](https://discord.gg/e45QgKHmC2)
 | `installer/` | The setup and the launcher (`SoloStone.exe`), the Linux launcher (`SoloStone.Linux`), with their tests |
 | `tests/` | The public test suites and the one command that runs them ([TESTING.md](docs/TESTING.md)) |
 | `sim/HsSim/` | The headless simulator behind the golden-game and random-game tests |
+| `sim/ArenaRatings/` | The bot games that make the Arena draft ratings ([ARENA-RATINGS.md](docs/ARENA-RATINGS.md)) |
 | `research/` | Two small files of proof decks that the tests and the simulator use |
 | `facts/` | The card data for the fixed card set, one file per meta |
 | `data/` | Opponent decks and personalities, card pools, shop, packs and progression data |
